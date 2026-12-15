@@ -383,7 +383,7 @@ function draw() {
   const site = siteCfg();
   document.documentElement.dataset.skin = curSkin();
   if (S.in && !S.fsSynced && (S.mine.prefs)) { S.fsSynced = 1; const pf = prefs(); if (pf.fs && pf.fs !== S.fs) { S.fs = pf.fs; store.set('gp-fs', S.fs); applyFs(); } if (pf.md != null && pf.md !== S.md) { S.md = pf.md; store.set('gp-md', S.md); applyMd(); } }
-  if (!S.layout) S.layout = site.layout || 'v';
+  if (!S.layout) S.layout = site.layout || (innerWidth <= 600 ? 'h' : 'v');
   const seeMap = { cay: 'seeTree', tin: 'seeNews', lich: 'seeCal', quy: 'seeFund' };
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
   for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
@@ -481,7 +481,18 @@ function drawTree() {
   $('hits').textContent = S.q ? (S.hits.length ? `${S.hi >= 0 ? S.hi + 1 + '/' : ''}${S.hits.length} kết quả` : 'Không thấy') : '';
   panel();
   equalize();
-  if (rs.length && !S.centered && L === 'v') { S.centered = true; const v = $('vp'); v.scrollLeft = (v.scrollWidth - v.clientWidth) / 2; }
+  if (rs.length && !S.centered && (L === 'v' || L === 'h')) centerRoot();
+}
+/* đưa cặp thủy tổ vào giữa khung nhìn, để mở phả đồ không gặp vùng trống */
+function centerRoot() {
+  const v = $('vp'), li = $('tree').querySelector('li'); if (!li || !v.clientHeight) return;
+  const ns = [...li.firstElementChild.querySelectorAll('.nd')]; if (!ns.length) return;
+  let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+  for (const n of ns) { const c = n.getBoundingClientRect(); l = Math.min(l, c.left); r = Math.max(r, c.right); t = Math.min(t, c.top); b = Math.max(b, c.bottom); }
+  const o = v.getBoundingClientRect();
+  if (S.layout === 'v') { v.scrollLeft += (l + r) / 2 - o.left - v.clientWidth / 2; v.scrollTop = 0; }
+  else { v.scrollLeft = 0; v.scrollTop += (t + b) / 2 - o.top - v.clientHeight / 3; }
+  S.centered = true;
 }
 /* các khung tên cùng đời (cùng hàng) cao bằng nhau */
 function equalize() {
