@@ -80,7 +80,7 @@ function cloudApi(db) {
     db.collection(c).onSnapshot((s) => {
       const o = {};
       for (const x of s.docs) { const v = x.data(); if (v) o[x.id] = { ...v, id: x.id }; }
-      S.d[c] = o; if (c === 'roles' || c === 'members') S['rl_' + c] = 1;
+      S.d[c] = o;
       if (c === 'people' && !s.metadata.fromCache) { S.loaded = true; clearTimeout(t); }
       got++; render();
     }, (e) => { clearTimeout(t); if (c === 'people') { S.loaded = true; $('mode').textContent = 'Lỗi tải dữ liệu: ' + (e && e.message || e); render(); } });
@@ -119,7 +119,6 @@ function approved() {
   return !!(myMember() && siteCfg().autoApprove && S.who.canW);
 }
 const logged = () => approved() && store.get('gp-login', '') === S.who.uid;
-const rolesReady = () => S.mode !== 'cloud' || (S.rl_roles && S.rl_members);
 function baseRole() {
   if (!S.in) return 'guest';
   if (S.who.owner) return 'admin';
@@ -259,10 +258,6 @@ function draw() {
   computePerms();
   const site = siteCfg();
   document.documentElement.dataset.skin = curSkin();
-  if (!S.gated && S.loaded && rolesReady() && !S.who.out) {
-    S.gated = true;
-    if (!S.in && S.view !== 'tk' && !sessionStorage.getItem('gp-guest')) { location.hash = 'tk'; return; }
-  }
   if (!S.layout) S.layout = site.layout || 'v';
   const seeMap = { cay: 'seeTree', tin: 'seeNews', lich: 'seeCal', quy: 'seeFund' };
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
@@ -445,6 +440,7 @@ function drawCal() {
   const di = occ(sd, 1);
   $('dayList').innerHTML = di.length ? di.map((o) => itemLi(o)).join('') : '<div class="empty">Không có việc gì trong ngày này.</div>';
   for (const id of ['upc', 'mine', 'mineNote', 'ics', 'addRemDay']) $(id).hidden = !S.can.remind;
+  $('lichIn').hidden = S.in || S.who.out;
   for (const e of document.querySelectorAll('#v-lich .h2 h2')) if (/Sắp tới|Ghi nhớ/.test(e.textContent)) e.parentElement.hidden = !S.can.remind;
   const up = remindOcc(t, remCfg().upDays);
   $('upc').innerHTML = up.length ? up.map((o) => itemLi(o, 1)).join('') : '<div class="empty">Chưa có ngày giỗ, sự kiện hay nhắc việc nào trong 60 ngày tới. Ngày giỗ tự hiện khi phả đồ có người đã mất kèm ngày giỗ.</div>';
@@ -572,7 +568,7 @@ const steps = (n) => `<ol class="steps">${STEPS.map((t, i) => `<li class="${i < 
 function drawAcctPage() {
   const site = siteCfg(), m = myMember(), real = S.realRole, nm = myName();
   const contact = site.contactName || site.contactPhone ? `<p style="margin:8px 0 0">Liên hệ: <b>${esc(site.contactName)}</b>${site.contactPhone ? ' · ' + esc(site.contactPhone) : ''}</p>` : '';
-  const guestLink = `<p style="margin:16px 0 0;text-align:center"><button class="lnk" type="button" id="asGuest">Xem với tư cách khách</button><br><small class="mute">Khách chỉ xem phả đồ và tin chung, không xem tài chính, không nhận nhắc lịch.</small></p>`;
+  const guestLink = `<p style="margin:16px 0 0;text-align:center"><button class="lnk" type="button" id="asGuest">Tiếp tục xem với tư cách khách</button><br><small class="mute">Khách chỉ xem phả đồ và tin chung, không xem tài chính, không nhận nhắc lịch.</small></p>`;
   let h = '';
   if (S.who.out) {
     $('tkWho').innerHTML = `<div class="who"><div class="ai">?</div><div style="flex:1"><h3 style="font-size:24px">Chưa đăng nhập Claude</h3></div></div>`;
@@ -1079,19 +1075,19 @@ $('sheet').addEventListener('click', (e) => { const x = e.target.closest('[data-
 $('v-tk').addEventListener('click', (e) => {
   const x = e.target.closest('[data-tk]');
   if (x) { S.tkTab = x.dataset.tk; render(); return; }
-  if (e.target.id === 'asGuest') { sessionStorage.setItem('gp-guest', '1'); location.hash = 'home'; return; }
+  if (e.target.id === 'asGuest') { location.hash = 'home'; return; }
   if (e.target.id === 'login') {
     if (!approved()) return;
-    store.set('gp-login', S.who.uid); sessionStorage.removeItem('gp-guest');
+    store.set('gp-login', S.who.uid);
     const m = myMember(); if (m) api.put('members', { ...m, last: new Date().toISOString() }).catch(() => {});
-    toast('Kính chào ' + (myName() || 'bạn')); location.hash = 'home'; render();
+    toast('Kính chào ' + (myName() || 'bạn')); location.hash = S.back && S.back !== 'tk' ? S.back : 'home'; render();
   } else if (e.target.id === 'logout') {
     store.set('gp-login', ''); S.preview = ''; S.tkTab = 'in'; toast('Đã đăng xuất'); render();
   }
 });
 $('v-tk').addEventListener('change', (e) => { if (e.target.id === 'pv') { S.preview = e.target.value; render(); } });
 
-function route() { const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
+function route() { const h = location.hash.slice(1); if (h === 'tk' && S.view && S.view !== 'tk') S.back = S.view; S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
 addEventListener('hashchange', route);
 
 /* ================= boot ================= */
