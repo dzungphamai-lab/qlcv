@@ -738,9 +738,9 @@ function drawAcctPage() {
     $('tkWho').innerHTML = `<div class="who"><div class="ai">?</div><div style="flex:1"><h3 style="font-size:24px">Chưa đăng nhập Claude</h3></div></div>`;
     h = `<div class="lock" style="margin-top:16px"><div><b>Bạn cần đăng nhập tài khoản Claude.</b><p style="margin:4px 0 0">Đăng nhập claude.ai rồi mở lại đường link gia phả để đăng ký, đăng nhập hoặc xem với tư cách khách.</p>${contact}</div></div>`;
   } else if (S.in) {
-    $('tkWho').innerHTML = `<div class="who"><div class="ai">${esc((nm || roleName(real)).slice(0, 1).toUpperCase())}</div><div style="flex:1"><h3 style="font-size:24px">${esc(nm || 'Tài khoản của bạn')}</h3>
-    <div class="row" style="margin-top:6px"><span class="role">${esc(S.who.owner ? 'Chủ trang · Quản trị' : roleName(real))}</span>${m && m.pid && P()[m.pid] ? `<span class="mute">là ${esc(P()[m.pid].name)} · đời ${gen(P()[m.pid])}</span>` : ''}</div></div>
-    <button class="b" type="button" id="logout">Đăng xuất</button></div>`;
+    $('tkWho').innerHTML = `<div class="who"><div class="ai">${esc((nm || roleName(real)).slice(0, 1).toUpperCase())}</div><div class="wi"><h3>${esc(nm || 'Tài khoản của bạn')}</h3>
+    <div class="row"><span class="role">${esc(S.who.owner ? 'Chủ trang · Quản trị' : roleName(real))}</span>${S.mode === 'srv' && S.srvMe && S.srvMe.uid ? `<span class="mute">Tên đăng nhập: <b>${esc(S.srvMe.uid)}</b></span>` : ''}</div></div>
+    <button class="b s" type="button" id="logout">Đăng xuất</button></div>`;
     h += `<div class="card" style="margin-top:16px">${regForm(m || {}, m ? 'Hồ sơ thành viên' : 'Liên kết bạn với phả đồ')}</div>`;
     if (S.can.remind) {
       const pf = prefs();
