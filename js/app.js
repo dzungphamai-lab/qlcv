@@ -315,10 +315,11 @@ function drawHome() {
 }
 
 /* ---------- tree ---------- */
+const gioTxt = (p) => p.dead && parseGio(p.gio) ? `Giỗ ${parseGio(p.gio).d}/${parseGio(p.gio).m} âm lịch` : '';
 function card(p, sp) {
   const cls = ['nd', p.gender === 'f' ? 'f' : '', p.dead ? 'x' : '', S.sel === p.id ? 'on' : '', S.hits.includes(p.id) ? 'hit' : '', S.me === p.id ? 'me' : ''].join(' ');
-  const sub = years(p) || (sp ? (p.gender === 'f' ? 'Vợ' : 'Chồng') : 'Đời ' + gen(p));
-  return `<button type="button" class="${cls}" data-id="${esc(p.id)}" id="n-${esc(p.id)}"><span class="av">${av(p)}</span><span><b>${esc(p.name)}</b><span>${esc(sub)}</span></span></button>`;
+  const sub = gioTxt(p);
+  return `<button type="button" class="${cls}" data-id="${esc(p.id)}" id="n-${esc(p.id)}"><span class="av">${av(p)}</span><span><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>`;
 }
 function node(p) {
   const sp = spouses(p.id), ks = kids(p.id), c = S.col.has(p.id);
@@ -329,8 +330,8 @@ function node(p) {
 function pkItem(p) {
   const sp = spouses(p.id), ks = kids(p.id), c = S.col.has(p.id), par = P()[p.parent];
   const ord = p.order ? (p.order == 1 ? 'con trưởng' : 'con thứ ' + p.order) : 'con';
-  const bits = [years(p), par ? `${ord} của ${par.name}` : 'thủy tổ', p.gio && p.dead ? `giỗ ${p.gio} âm lịch` : '', p.burial ? 'táng tại ' + p.burial : ''].filter(Boolean).join(', ');
-  const spl = sp.length ? `${p.gender === 'f' ? 'Chồng' : 'Vợ'}: ${sp.map((s) => s.name + (years(s) ? ` (${years(s)})` : '')).join('; ')}.` : '';
+  const bits = [par ? `${ord} của ${par.name}` : 'thủy tổ', gioTxt(p).toLowerCase(), p.burial ? 'táng tại ' + p.burial : ''].filter(Boolean).join(', ');
+  const spl = sp.length ? `${p.gender === 'f' ? 'Chồng' : 'Vợ'}: ${sp.map((s) => s.name + (gioTxt(s) ? ` (${gioTxt(s).toLowerCase()})` : '')).join('; ')}.` : '';
   const kl = ks.length ? `Sinh ${ks.length} người con: ${ks.map((k) => k.name).join(', ')}.` : '';
   return `<div class="it"><div class="hd"><span class="gn">Đời ${gen(p)}</span><div style="flex:1"><button type="button" class="nm${S.hits.includes(p.id) ? ' hit' : ''}" data-id="${esc(p.id)}" id="n-${esc(p.id)}">${esc(p.name)}${p.alias ? ' · ' + esc(p.alias) : ''}${p.dead ? ' †' : ''}</button><p>${esc(bits)}</p>${spl || kl ? `<p>${esc(spl + ' ' + kl)}</p>` : ''}</div>${ks.length ? `<button type="button" class="tg" data-t="${esc(p.id)}">${c ? '+' + desc(p.id) : '−'}</button>` : ''}</div>${ks.length && !c ? ks.map(pkItem).join('') : ''}</div>`;
 }
