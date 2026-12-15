@@ -337,6 +337,7 @@ function pkItem(p) {
   return `<div class="it"><div class="hd"><span class="gn">Đời ${gen(p)}</span><div style="flex:1"><button type="button" class="nm${S.hits.includes(p.id) ? ' hit' : ''}" data-id="${esc(p.id)}" id="n-${esc(p.id)}">${esc(p.name)}${p.alias ? ' · ' + esc(p.alias) : ''}${p.dead ? HG : ''}</button><p>${esc(bits)}</p>${spl || kl ? `<p>${esc(spl + ' ' + kl)}</p>` : ''}</div>${ks.length ? `<button type="button" class="tg" data-t="${esc(p.id)}">${c ? '+' + desc(p.id) : '−'}</button>` : ''}</div>${ks.length && !c ? ks.map(pkItem).join('') : ''}</div>`;
 }
 function drawTree() {
+  if (S.layout === 't' && !window.Poster) S.layout = 'v'; /* kiểu xem Tranh đang tạm ẩn */
   for (const b of document.querySelectorAll('#lay button')) b.classList.toggle('on', b.dataset.l === S.layout);
   const all = Object.values(P());
   let rs = roots();
@@ -348,7 +349,6 @@ function drawTree() {
   $('empty').hidden = !(S.loaded && !all.length);
   const tr = $('tree'), L = S.layout;
   tr.className = 'tree ' + (L === 'h' ? 'h' : L === 'v' ? 'v' : L === 't' ? 't' : '');
-  $('dlPoster').hidden = L !== 't';
   if (!rs.length) tr.innerHTML = S.loaded ? '' : '<p class="mute" style="text-align:center">Đang tải gia phả…</p>';
   else if (L === 't') tr.innerHTML = window.Poster ? Poster.svg({ roots: rs, kids, spouses, meta: { ...(S.meta || {}), family: fam(), branch: br() }, sel: S.sel, hits: S.hits, today: new Date().toLocaleDateString('vi-VN') }) : '';
   else if (L === 'pk') tr.innerHTML = `<div class="pk">${rs.map(pkItem).join('')}</div>`;
@@ -699,7 +699,7 @@ function drawSiteCfg() {
   $('siteCfg').innerHTML = `<label class="c w"><input type="checkbox" id="g-allowReg"${c.allowReg ? ' checked' : ''}> Cho phép người được mời tự đăng ký thành viên</label>
   <label class="c w"><input type="checkbox" id="g-autoApprove"${c.autoApprove ? ' checked' : ''}> Tự duyệt người đăng ký thành Thành viên</label>
   <label>Giao diện mặc định<select id="g-skin"><option value="">Từ đường</option>${SKINS.slice(1).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-  <label>Cách hiển thị phả đồ mặc định<select id="g-layout"><option value="">Cây dọc</option><option value="h">Cây ngang</option><option value="pk">Phả ký</option><option value="g">Theo đời</option><option value="t">Tranh phả đồ</option></select></label>
+  <label>Cách hiển thị phả đồ mặc định<select id="g-layout"><option value="">Cây dọc</option><option value="h">Cây ngang</option><option value="pk">Phả ký</option><option value="g">Theo đời</option></select></label>
   <label>Người liên hệ (trưởng ban liên lạc)<input id="g-contactName" maxlength="80" value="${esc(c.contactName)}"></label>
   <label>Điện thoại liên hệ<input id="g-contactPhone" maxlength="30" value="${esc(c.contactPhone)}"></label>
   <label class="w">Lời nhắn hiện cho khách<textarea id="g-guestNote" rows="2" maxlength="600">${esc(c.guestNote)}</textarea></label>
@@ -982,20 +982,6 @@ $('v-cay').addEventListener('click', (e) => {
   if (a) ({ close: () => { S.sel = null; render(); }, edit: () => personForm('edit', S.sel), child: () => personForm('child', S.sel), spouse: () => personForm('spouse', S.sel), del: () => delPerson(S.sel), focus: () => { S.focus = S.focus === S.sel ? null : S.sel; S.centered = false; render(); } })[a.dataset.a]();
 });
 $('addRoot').addEventListener('click', () => personForm('root'));
-/* tải tranh phả đồ thành ảnh PNG */
-$('dlPoster').addEventListener('click', async () => {
-  const sv = $('tree').querySelector('svg.poster'); if (!sv) return;
-  const w = +sv.getAttribute('width'), h = +sv.getAttribute('height'), k = Math.min(2, 9000 / Math.max(w, h));
-  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)], { type: 'image/svg+xml' }));
-  try {
-    const img = new Image(); img.src = url; await img.decode();
-    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
-    if (!blob) throw new Error('canvas');
-    await saveFile('Pha-do-ho-' + fam().replace(/\s+/g, '-') + '.png', blob);
-  } catch (e) { toast('Không tạo được ảnh: ' + (e.message || e)); } finally { URL.revokeObjectURL(url); }
-});
 $('addRoot2').addEventListener('click', () => personForm('root'));
 $('q').addEventListener('input', () => {
   S.q = $('q').value.trim(); const q = norm(S.q);
