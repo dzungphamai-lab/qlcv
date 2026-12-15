@@ -315,11 +315,12 @@ function drawHome() {
 }
 
 /* ---------- tree ---------- */
+const HG = '<i class="hg" title="Đã khuất" role="img" aria-label="đã khuất"></i>';
 const gioTxt = (p) => p.dead && parseGio(p.gio) ? `Giỗ ${parseGio(p.gio).d}/${parseGio(p.gio).m} âm lịch` : '';
 function card(p, sp) {
   const cls = ['nd', p.gender === 'f' ? 'f' : '', p.dead ? 'x' : '', S.sel === p.id ? 'on' : '', S.hits.includes(p.id) ? 'hit' : '', S.me === p.id ? 'me' : ''].join(' ');
   const sub = gioTxt(p);
-  return `<button type="button" class="${cls}" data-id="${esc(p.id)}" id="n-${esc(p.id)}"><span class="av">${av(p)}</span><span><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>`;
+  return `<button type="button" class="${cls}" data-id="${esc(p.id)}" id="n-${esc(p.id)}"><span class="av">${av(p)}${p.dead ? '<i class="hgb" title="Đã khuất" role="img" aria-label="đã khuất"></i>' : ''}</span><span><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>`;
 }
 function node(p) {
   const sp = spouses(p.id), ks = kids(p.id), c = S.col.has(p.id);
@@ -333,7 +334,7 @@ function pkItem(p) {
   const bits = [par ? `${ord} của ${par.name}` : 'thủy tổ', gioTxt(p).toLowerCase(), p.burial ? 'táng tại ' + p.burial : ''].filter(Boolean).join(', ');
   const spl = sp.length ? `${p.gender === 'f' ? 'Chồng' : 'Vợ'}: ${sp.map((s) => s.name + (gioTxt(s) ? ` (${gioTxt(s).toLowerCase()})` : '')).join('; ')}.` : '';
   const kl = ks.length ? `Sinh ${ks.length} người con: ${ks.map((k) => k.name).join(', ')}.` : '';
-  return `<div class="it"><div class="hd"><span class="gn">Đời ${gen(p)}</span><div style="flex:1"><button type="button" class="nm${S.hits.includes(p.id) ? ' hit' : ''}" data-id="${esc(p.id)}" id="n-${esc(p.id)}">${esc(p.name)}${p.alias ? ' · ' + esc(p.alias) : ''}${p.dead ? ' †' : ''}</button><p>${esc(bits)}</p>${spl || kl ? `<p>${esc(spl + ' ' + kl)}</p>` : ''}</div>${ks.length ? `<button type="button" class="tg" data-t="${esc(p.id)}">${c ? '+' + desc(p.id) : '−'}</button>` : ''}</div>${ks.length && !c ? ks.map(pkItem).join('') : ''}</div>`;
+  return `<div class="it"><div class="hd"><span class="gn">Đời ${gen(p)}</span><div style="flex:1"><button type="button" class="nm${S.hits.includes(p.id) ? ' hit' : ''}" data-id="${esc(p.id)}" id="n-${esc(p.id)}">${esc(p.name)}${p.alias ? ' · ' + esc(p.alias) : ''}${p.dead ? HG : ''}</button><p>${esc(bits)}</p>${spl || kl ? `<p>${esc(spl + ' ' + kl)}</p>` : ''}</div>${ks.length ? `<button type="button" class="tg" data-t="${esc(p.id)}">${c ? '+' + desc(p.id) : '−'}</button>` : ''}</div>${ks.length && !c ? ks.map(pkItem).join('') : ''}</div>`;
 }
 function drawTree() {
   for (const b of document.querySelectorAll('#lay button')) b.classList.toggle('on', b.dataset.l === S.layout);
@@ -374,7 +375,7 @@ function panel() {
     ['Cha/mẹ', par ? lk(par) + (w ? ' và ' + lk(w) : '') : ''], [p.gender === 'f' ? 'Chồng' : 'Vợ', sp ? lk(sp) : ss.map(lk).join(', ')], ['Con', ks.map(lk).join(', ')]
   ].filter((r) => r[1]);
   const me = P()[S.me], k1 = me && me.id !== p.id ? kin(p.id, me.id) : '', k2 = me && me.id !== p.id ? kin(me.id, p.id) : '';
-  pn.innerHTML = `<div class="top">${photoOk(p.photo) ? `<img class="ph" alt="" src="${p.photo}">` : `<div class="ph ini">${ini(p.name)}</div>`}<div style="flex:1"><h2>${esc(p.name)}</h2><div class="mute">${esc(p.alias ? 'Tên khác: ' + p.alias : p.dead ? 'Đã mất' : '')}</div></div><button class="b" type="button" data-a="close" aria-label="Đóng">✕</button></div>
+  pn.innerHTML = `<div class="top">${photoOk(p.photo) ? `<img class="ph" alt="" src="${p.photo}">` : `<div class="ph ini">${ini(p.name)}</div>`}<div style="flex:1"><h2>${esc(p.name)}${p.dead ? HG : ''}</h2><div class="mute">${esc([p.alias ? 'Tên khác: ' + p.alias : '', p.dead ? 'Đã khuất' : ''].filter(Boolean).join(' · '))}</div></div><button class="b" type="button" data-a="close" aria-label="Đóng">✕</button></div>
   ${k1 ? `<div class="kin">Bạn gọi người này là <b>${esc(k1)}</b>${k2 ? `; người này gọi bạn là <b>${esc(k2)}</b>` : ''}.</div>` : ''}
   <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
   ${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
