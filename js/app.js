@@ -144,6 +144,32 @@ const pwForm = (first) => `<form class="frm" id="pwF"><h3 style="grid-column:1/-
   <label>Mật khẩu mới<input id="pw-n" type="password" minlength="6" autocomplete="new-password" required></label>
   <label>Nhập lại mật khẩu mới<input id="pw-n2" type="password" minlength="6" autocomplete="new-password" required></label>
   <div class="row" style="grid-column:1/-1;justify-content:flex-end">${first ? '<button class="b" type="button" id="srvOut">Đăng xuất</button>' : ''}<button class="b p" type="submit">Lưu mật khẩu mới</button></div></form>`;
+/* ===== cài ứng dụng lên máy (PWA) ===== */
+let instEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const inApp = () => /zalo|fban|fbav|instagram|line\/|micromessenger/i.test(navigator.userAgent);
+const canInstall = () => S.mode === 'srv' && !standalone();
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instEvt = e; render(); });
+addEventListener('appinstalled', () => { instEvt = null; toast('Đã cài ứng dụng gia phả'); render(); });
+async function install() {
+  if (instEvt) { instEvt.prompt(); const r = await instEvt.userChoice.catch(() => null); if (r && r.outcome === 'accepted') instEvt = null; render(); return; }
+  const share = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+  let body;
+  if (inApp()) body = `<p>Bạn đang mở trang trong ứng dụng khác (Zalo, Facebook...). Hãy mở bằng trình duyệt trước:</p><ol><li>Bấm nút <b>⋯</b> hoặc <b>⋮</b> ở góc trên.</li><li>Chọn <b>Mở bằng trình duyệt</b> (${isIOS() ? 'Safari' : 'Chrome'}).</li><li>Trong trình duyệt, bấm lại nút <b>Cài ứng dụng</b>.</li></ol>`;
+  else if (isIOS()) body = `<p>Trên iPhone, iPad cài bằng Safari:</p><ol><li>Bấm nút <b>Chia sẻ</b> ${share} ở thanh dưới (hoặc trên) của Safari.</li><li>Kéo xuống, chọn <b>Thêm vào MH chính</b>.</li><li>Bấm <b>Thêm</b>. Biểu tượng gia phả sẽ nằm trên màn hình chính.</li></ol>`;
+  else body = `<ol><li>Mở trang bằng <b>Chrome</b> (hoặc Edge, Cốc Cốc).</li><li>Bấm nút <b>⋮</b> ở góc trên bên phải.</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>, rồi bấm <b>Cài đặt</b>.</li></ol>`;
+  sheet(`<div class="ios"><h3 style="font-size:22px">Cài gia phả lên máy</h3>${body}</div>`);
+}
+function drawInstall() {
+  const ok = canInstall();
+  $('inst').hidden = !ok || store.get('gp-inst-x', 0) > Date.now();
+  $('instC').hidden = !ok;
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-inst]')) { install(); return; }
+  if (e.target.id === 'instX') { store.set('gp-inst-x', Date.now() + 30 * 864e5); drawInstall(); }
+});
 async function act(fn, okMsg) {
   try { await fn(); if (okMsg) toast(okMsg); return true; }
   catch (e) {
@@ -314,7 +340,7 @@ function draw() {
   const seeMap = { cay: 'seeTree', tin: 'seeNews', lich: 'seeCal', quy: 'seeFund' };
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
   for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
-  drawAcct();
+  drawAcct(); drawInstall();
   const m = S.meta || {};
   $('ttl').innerHTML = esc(fam()) + (br() ? `<span class="tb"> - ${esc(br())}</span>` : '');
   $('sub').innerHTML = (br() ? `<span class="sb">${esc(br())}</span>` : '') + `<span class="so">${esc(m.origin || 'Gia phả dòng họ')}</span>`;
@@ -1278,7 +1304,8 @@ $('v-tk').addEventListener('click', (e) => {
     const m = myMember(); if (m) api.put('members', { ...m, last: new Date().toISOString() }).catch(() => {});
     toast('Kính chào ' + (myName() || 'bạn')); location.hash = S.back && S.back !== 'tk' ? S.back : 'home'; render();
   } else if (e.target.id === 'logout' && S.mode === 'srv') {
-    S.preview = ''; act(() => srvFetch('/logout', { method: 'POST' }).then(srvLoad), 'Đã đăng xuất');
+    S.preview = ''; if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('logout');
+    act(() => srvFetch('/logout', { method: 'POST' }).then(srvLoad), 'Đã đăng xuất');
   } else if (e.target.id === 'logout') {
     store.set('gp-login', ''); S.preview = ''; S.tkTab = 'in'; toast('Đã đăng xuất'); render();
   }
@@ -1317,6 +1344,7 @@ route();
     $('mode').textContent = 'Chưa đăng nhập: không đọc được dữ liệu dòng họ.';
   } else if (await srvProbe()) {
     S.mode = 'srv'; api = srvApi(); mineApi = srvMine();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
     $('mode').textContent = 'Dữ liệu lưu chung trên máy chủ của dòng họ. Khách chỉ xem phả đồ và tin chung.';
     await srvLoad();
   } else {

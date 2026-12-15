@@ -175,7 +175,7 @@ export default {
     const f = SITE[url.pathname === '/' ? '/index.html' : url.pathname];
     if (!f) return new Response('Không tìm thấy trang', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     const etag = '"' + f.e + '"';
-    const h = { 'content-type': f.t, etag, 'cache-control': f.t.startsWith('text/html') ? 'no-cache' : 'public, max-age=300', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'x-frame-options': 'DENY' };
+    const h = { 'content-type': f.t, etag, 'cache-control': /html|manifest/.test(f.t) || url.pathname === '/sw.js' ? 'no-cache' : 'public, max-age=300', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'x-frame-options': 'DENY' };
     if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers: h });
     return new Response(req.method === 'HEAD' ? null : Uint8Array.from(atob(f.b), (c) => c.charCodeAt(0)), { headers: h });
   }

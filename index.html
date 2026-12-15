@@ -2,7 +2,15 @@
 <html lang="vi" data-skin="tuduong">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8f2316">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gia phả">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Gia phả họ Phạm Khang - Chi II - Ngành 2</title>
 <meta name="claude:search" content="Gia phả họ Phạm Khang, Chi II - Ngành 2. Ứng dụng gia phả trực tuyến cho cả dòng họ: phả đồ dọc, ngang, phả ký và xem theo đời, kèm ảnh, ngày giỗ âm lịch và cách xưng hô. Có bảng tin hoạt động, lịch âm dương với nhắc việc riêng từng người, quỹ khuyến học và hương hỏa với sổ thu chi công khai, bảng vàng công đức và mã QR chuyển khoản cho người nhận tiền. Trang chủ với tranh từ đường, tờ lịch âm dương và nhắc việc. Có đăng nhập bằng tài khoản Claude, đăng ký thành viên, quản lý vai trò và phân quyền xem cho từng nhóm. Sáu giao diện như từ đường, sơn mài đỏ vàng, ngọc bích, mực tàu, sen hồng, lam men; dùng tốt trên điện thoại. Còn gọi là family tree, phả hệ, quản lý dòng họ.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -153,6 +161,14 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tree.h .cp{flex-direction:column;align-items:stretch;gap:0}
 .tree.h .cp .lk{width:auto;height:8px;border-top:0;border-left:2px dashed var(--ac);align-self:center}
 .tree.h .tg{margin-left:4px}
+/* cài ứng dụng */
+.inst{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 12px;border:1.5px solid var(--ac);border-radius:var(--r);background:var(--panel)}
+.inst img,.inst2 img{width:44px;height:44px;border-radius:10px;flex:none}
+.inst div{flex:1;min-width:0}.inst b{display:block}.inst span{display:block;font-size:14px;color:var(--mute)}
+@media(max-width:520px){.inst span{display:none}}
+.inst .x{border:0;background:none;color:var(--mute);font-size:18px;padding:6px;cursor:pointer}
+.inst2{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.inst2 p{flex:1;min-width:220px;margin:0}
+.ios ol{margin:10px 0 0;padding-left:22px;line-height:1.6}.ios li{margin:6px 0}.ios svg{width:20px;height:20px;vertical-align:-4px;color:#0a7aff}
 /* card */
 .tree .nd{width:200px;min-width:0;max-width:none}
 .nd{display:flex;align-items:center;gap:10px;min-width:150px;max-width:210px;padding:8px 12px 8px 8px;border-radius:var(--r);border:1.5px solid var(--mb);background:var(--m);text-align:left;line-height:1.25;color:var(--ink)}
@@ -431,6 +447,7 @@ dialog .hint{grid-column:1/-1;margin:-4px 0 0;font-size:14px;color:var(--mute)}
 <div id="al" hidden></div>
 <main id="main">
   <section class="view band" id="v-home" hidden>
+    <div class="inst" id="inst" hidden><img src="/icons/icon-192.png" alt=""><div><b>Cài gia phả lên điện thoại</b><span>Mở nhanh như một ứng dụng, xem được phả đồ cả khi mất mạng.</span></div><button class="b p s" type="button" data-inst="1">Cài đặt</button><button class="x" type="button" id="instX" aria-label="Ẩn lời mời cài">✕</button></div>
     <div class="hm">
       <figure class="pic"><img src="img/tu-duong.webp" alt="Tranh từ đường bên hồ, cây mai và núi xa"><figcaption class="plq"><small id="plqS">Từ đường · Chi II - Ngành 2</small><b id="plq">Họ Phạm Khang</b></figcaption><div class="cap" id="cap"></div></figure>
       <div class="cal" id="hcal"></div>
@@ -534,6 +551,7 @@ dialog .hint{grid-column:1/-1;margin:-4px 0 0;font-size:14px;color:var(--mute)}
   <section class="view band" id="v-them" hidden>
     <div class="chips" id="subnav"></div>
     <div id="s-ca">
+      <div id="instC" hidden><div class="h2"><h2>Cài ứng dụng</h2></div><div class="card inst2"><img src="/icons/icon-192.png" alt=""><p>Cài gia phả lên màn hình chính của điện thoại hoặc máy tính. Mở bằng một chạm, toàn màn hình, xem được phả đồ và ngày giỗ cả khi mất mạng.</p><button class="b p" type="button" data-inst="1">Cài ứng dụng</button></div></div>
       <div class="h2"><h2>Chế độ hiển thị</h2></div>
       <div class="card"><div class="seg fss" id="mdSeg" role="group" aria-label="Chế độ sáng tối"></div><p class="mute" style="margin:10px 0 0;font-size:14px">Tự động theo cài đặt của điện thoại hoặc máy tính. Đổi nhanh bằng nút mặt trời, mặt trăng trên đầu trang.</p></div>
       <div class="h2"><h2>Cỡ chữ</h2></div>
