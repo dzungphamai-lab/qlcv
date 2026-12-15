@@ -101,6 +101,20 @@
   /* Ngày tốt xấu theo lịch vạn niên dân gian */
   const THAN = [['Thanh Long', 1], ['Minh Đường', 1], ['Thiên Hình', 0], ['Chu Tước', 0], ['Kim Quỹ', 1], ['Thiên Đức', 1], ['Bạch Hổ', 0], ['Ngọc Đường', 1], ['Thiên Lao', 0], ['Huyền Vũ', 0], ['Tư Mệnh', 1], ['Câu Trần', 0]];
   const TRUC = [['Kiến', 0], ['Trừ', 1], ['Mãn', 0], ['Bình', 0], ['Định', 1], ['Chấp', 0], ['Phá', -1], ['Nguy', -1], ['Thành', 1], ['Thu', 0], ['Khai', 1], ['Bế', -1]];
+  const VIEC = {
+    'Kiến': [['xuất hành', 'nhậm chức', 'gặp gỡ đối tác', 'cầu tài'], ['động thổ', 'đào giếng', 'lợp mái', 'an táng']],
+    'Trừ': [['cúng giải hạn', 'chữa bệnh', 'tẩy uế nhà cửa', 'cắt tóc'], ['cưới hỏi', 'xuất hành xa', 'nhậm chức', 'ký kết']],
+    'Mãn': [['cúng tế', 'cầu tài', 'mở kho', 'may mặc'], ['nhậm chức', 'kiện tụng', 'uống thuốc', 'an táng']],
+    'Bình': [['sửa nhà', 'làm đường', 'trát tường', 'giao dịch nhỏ'], ['đào ao giếng', 'khai trương lớn', 'trồng cây']],
+    'Định': [['cưới hỏi', 'nhập trạch', 'ký kết', 'mua gia súc', 'họp họ'], ['kiện tụng', 'xuất hành xa', 'chữa bệnh']],
+    'Chấp': [['xây dựng', 'trồng cây', 'thuê người', 'tu sửa'], ['xuất hành', 'chuyển nhà', 'xuất tiền lớn']],
+    'Phá': [['phá dỡ nhà cũ', 'chữa bệnh', 'dọn dẹp'], ['cưới hỏi', 'khai trương', 'ký kết', 'nhập trạch', 'xuất hành']],
+    'Nguy': [['cúng tế', 'lễ bái'], ['leo cao', 'đi thuyền', 'khởi công', 'xuất hành', 'cưới hỏi']],
+    'Thành': [['cưới hỏi', 'khai trương', 'nhập học', 'nhập trạch', 'khởi công', 'họp họ'], ['kiện tụng', 'tranh chấp']],
+    'Thu': [['thu hoạch', 'thu nợ', 'nhập kho', 'mua sắm'], ['an táng', 'chữa bệnh', 'khai trương', 'xuất hành']],
+    'Khai': [['khai trương', 'động thổ', 'nhập học', 'cưới hỏi', 'xuất hành', 'tu sửa từ đường'], ['an táng', 'đào mồ mả']],
+    'Bế': [['lấp hố', 'xây tường', 'an táng'], ['khai trương', 'cưới hỏi', 'nhậm chức', 'xuất hành', 'chữa mắt']]
+  };
   const GIO = ['23–1h', '1–3h', '3–5h', '5–7h', '7–9h', '9–11h', '11–13h', '13–15h', '15–17h', '17–19h', '19–21h', '21–23h'];
   function dayInfo(dd, mm, yy) {
     const jd = jdFromDate(dd, mm, yy), L = toLunar(dd, mm, yy);
@@ -113,9 +127,14 @@
     if ([3, 7, 13, 18, 22, 27].includes(L.d)) warn.push('Ngày Tam nương');
     if ([5, 14, 23].includes(L.d)) warn.push('Ngày Nguyệt kỵ');
     const score = (than[1] ? 1 : -1) + truc[1] - warn.length;
+    const kieng = [...VIEC[truc[0]][1]];
+    if (warn.length) kieng.push('cưới hỏi', 'xuất hành', 'khởi công', 'động thổ', 'khai trương');
+    if (!than[1]) kieng.push('khởi sự việc lớn');
+    const ks = [...new Set(kieng)], nen = VIEC[truc[0]][0].filter((v) => !ks.includes(v));
+    if (score >= 2) nen.push('cúng lễ tổ tiên');
     return {
       lunar: L, day: CAN[dc] + ' ' + CHI[dz], month: CAN[(L.y * 12 + L.m + 3) % 10] + ' ' + CHI[mz], year: canChi(L.y),
-      than: than[0], hoang: !!than[1], truc: truc[0], trucQ: truc[1], hours, xung: [CHI[(dz + 6) % 12], CHI[(dz + 3) % 12], CHI[(dz + 9) % 12]], warn,
+      than: than[0], hoang: !!than[1], truc: truc[0], trucQ: truc[1], hours, nen, kieng: ks, xung: [CHI[(dz + 6) % 12], CHI[(dz + 3) % 12], CHI[(dz + 9) % 12]], warn,
       score, verdict: score >= 2 ? 'Ngày tốt' : score === 1 ? 'Ngày khá tốt' : score === 0 ? 'Ngày bình thường' : 'Ngày xấu'
     };
   }

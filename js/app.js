@@ -295,7 +295,7 @@ function drawHome() {
   $('hcal').innerHTML = `<div class="top"><span>Tháng ${t.getMonth() + 1} · ${t.getFullYear()}</span><span>Hôm nay</span></div>
   <div class="mid"><div class="day">${t.getDate()}</div><div class="wd2">${WDF[t.getDay()]}</div>
   <div class="lu"><div>Ngày<b>${L.d}</b></div><div>Tháng<b>${MON[L.m - 1]}${L.leap ? ' nhuận' : ''}</b></div><div>Năm<b>${esc(Lunar.canChi(L.y))}</b></div></div></div>
-  <div class="hd2">${(() => { const x = dinfo(t); return `Ngày ${esc(x.day)} · <b>${x.hoang ? 'Hoàng đạo' : 'Hắc đạo'}</b> · ${x.verdict.replace('Ngày ', '')}<br><span class="mute">Giờ tốt: ${x.hours.map((h) => esc(h.chi)).join(', ')}</span>`; })()}</div>
+  <div class="hd2">${(() => { const x = dinfo(t); return `Ngày ${esc(x.day)} · <b>${x.hoang ? 'Hoàng đạo' : 'Hắc đạo'}</b> · ${x.verdict.replace('Ngày ', '')}<br><span class="mute">Giờ tốt: ${x.hours.map((h) => esc(h.chi)).join(', ')}</span>${x.nen.length ? `<br><span class="mute">Nên: ${x.nen.slice(0, 3).map(esc).join(', ')}</span>` : ''}<br><span class="mute">Kiêng: ${x.kieng.slice(0, 3).map(esc).join(', ')}</span>`; })()}</div>
   <div class="nx">${!S.perm.remind ? (S.who.out ? 'Đăng nhập để xem gia phả.' : S.in ? 'Bạn đã tắt nhắc lịch.' : '<a href="#tk">Đăng nhập</a> để nhận nhắc ngày giỗ và việc họ của riêng bạn.') : nx ? `Sắp tới: <b>${esc(nx.title)}</b> · ${rel(nx.d).toLowerCase()}${nx.kind === 'gio' ? ` (${esc(nx.sub.split(' · ')[0].toLowerCase())})` : ''}` : 'Không có ngày giỗ hay việc họ nào trong 30 ngày tới.'}</div>
   <div class="st3"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>còn sống</span></div></div>`;
   $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
@@ -427,6 +427,8 @@ function goodBox(d) {
   return `<div class="tx"><div class="vd"><b>${x.verdict}</b><span class="tag ${x.hoang ? 'g' : 'x'}">${x.hoang ? 'Hoàng đạo' : 'Hắc đạo'} · ${esc(x.than)}</span><span class="tag ${x.trucQ > 0 ? 'g' : x.trucQ < 0 ? 'x' : ''}">Trực ${esc(x.truc)}</span></div>
   <dl><dt>Ngày</dt><dd>${esc(x.day)}, tháng ${esc(x.month)}, năm ${esc(x.year)}</dd>
   <dt>Giờ tốt</dt><dd class="hrs">${x.hours.map((h) => `<span>${esc(h.chi)} ${esc(h.time)}</span>`).join('')}</dd>
+  <dt>Nên làm</dt><dd class="ok">${x.nen.length ? x.nen.map(esc).join(', ') : 'Không có việc lớn nên làm, chỉ làm việc thường ngày'}</dd>
+  <dt>Kiêng làm</dt><dd class="no">${x.kieng.map(esc).join(', ')}</dd>
   <dt>Tuổi xung</dt><dd>${x.xung.map(esc).join(', ')}</dd>
   ${x.warn.length ? `<dt>Lưu ý</dt><dd class="warn">${x.warn.map(esc).join(', ')}: kiêng khởi sự việc lớn</dd>` : ''}</dl>
   <p class="mute" style="margin:8px 0 0;font-size:13px">Theo lịch vạn niên dân gian, chỉ để tham khảo.</p></div>`;
