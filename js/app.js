@@ -108,7 +108,7 @@ async function act(fn, okMsg) {
 
 /* ================= dòng họ ================= */
 const fam = () => (S.meta && S.meta.family) || 'Phạm Khang';
-const br = () => (S.meta && S.meta.branch != null && S.meta.branch !== '' ? S.meta.branch : 'Chi II - Ngành II');
+const br = () => (S.meta && S.meta.branch != null && S.meta.branch !== '' ? S.meta.branch : 'Chi II - Ngành 2');
 
 /* ================= roles & permissions ================= */
 const cfg = (id) => (S.d.config[id] || {});
@@ -269,8 +269,8 @@ function draw() {
   for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
   drawAcct();
   const m = S.meta || {};
-  $('ttl').textContent = 'Gia phả họ ' + fam();
-  $('sub').textContent = [br(), m.origin].filter(Boolean).join(' · ');
+  $('ttl').innerHTML = esc(fam()) + (br() ? `<span class="tb"> - ${esc(br())}</span>` : '');
+  $('sub').innerHTML = (br() ? `<span class="sb">${esc(br())}</span>` : '') + `<span class="so">${esc(m.origin || 'Gia phả dòng họ')}</span>`;
   document.title = 'Gia phả họ ' + fam() + (br() ? ' - ' + br() : '');
   const t = today0(), L = lun(t);
   $('today').innerHTML = `<b>${L.d}/${L.m} âm lịch</b><span>Năm ${esc(Lunar.canChi(L.y))} · ${WD[t.getDay()]} ${dmy(ymd(t))}</span>`;
@@ -1069,7 +1069,7 @@ $('csv').addEventListener('click', () => saveFile('so-quy-dong-ho.csv', csvText(
 
 $('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const fz = e.target.closest('[data-fs]'); if (fz) setFs(+fz.dataset.fs); const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
 $('k1').addEventListener('change', drawKin); $('k2').addEventListener('change', drawKin);
-$('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Phạm Khang' }, { k: 'branch', l: 'Chi, ngành', w: 1, ph: 'vd. Chi II - Ngành II' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], { ...S.meta, family: fam(), branch: br() }, (v) => act(() => api.meta(v), 'Đã lưu')));
+$('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Phạm Khang' }, { k: 'branch', l: 'Chi, ngành', w: 1, ph: 'vd. Chi II - Ngành 2' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], { ...S.meta, family: fam(), branch: br() }, (v) => act(() => api.meta(v), 'Đã lưu')));
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify({ meta: S.meta, ...Object.fromEntries(COLS.map((c) => [c, Object.values(S.d[c])])) }, null, 1)); toast('Đã sao chép toàn bộ dữ liệu'); } catch { toast('Trình duyệt không cho sao chép'); } });
 $('imp').addEventListener('change', async () => {
   const f = $('imp').files[0]; $('imp').value = ''; if (!f) return;
