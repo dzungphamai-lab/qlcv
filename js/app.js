@@ -320,7 +320,7 @@ const gioTxt = (p) => p.dead && parseGio(p.gio) ? `Giỗ ${parseGio(p.gio).d}/${
 function card(p, sp) {
   const cls = ['nd', p.gender === 'f' ? 'f' : '', p.dead ? 'x' : '', S.sel === p.id ? 'on' : '', S.hits.includes(p.id) ? 'hit' : '', S.me === p.id ? 'me' : ''].join(' ');
   const sub = gioTxt(p);
-  return `<button type="button" class="${cls}" data-id="${esc(p.id)}" id="n-${esc(p.id)}"><span class="av">${av(p)}${p.dead ? '<i class="hgb" title="Đã khuất" role="img" aria-label="đã khuất"></i>' : ''}</span><span><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>`;
+  return `<button type="button" class="${cls}" data-id="${esc(p.id)}" data-g="${gen(p)}" id="n-${esc(p.id)}"><span class="av">${av(p)}${p.dead ? '<i class="hgb" title="Đã khuất" role="img" aria-label="đã khuất"></i>' : ''}</span><span><b>${esc(p.name)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span></button>`;
 }
 function node(p) {
   const sp = spouses(p.id), ks = kids(p.id), c = S.col.has(p.id);
@@ -347,8 +347,10 @@ function drawTree() {
   if (f) { const ch = chain(f.id).reverse(); cr.innerHTML = `<button type="button" data-f="">Toàn bộ cây</button> › ` + ch.map((id) => `<button type="button" data-f="${esc(id)}">${esc(P()[id].name)}</button>`).join(' › '); }
   $('empty').hidden = !(S.loaded && !all.length);
   const tr = $('tree'), L = S.layout;
-  tr.className = 'tree ' + (L === 'h' ? 'h' : L === 'v' ? 'v' : '');
+  tr.className = 'tree ' + (L === 'h' ? 'h' : L === 'v' ? 'v' : L === 't' ? 't' : '');
+  $('dlPoster').hidden = L !== 't';
   if (!rs.length) tr.innerHTML = S.loaded ? '' : '<p class="mute" style="text-align:center">Đang tải gia phả…</p>';
+  else if (L === 't') tr.innerHTML = window.Poster ? Poster.svg({ roots: rs, kids, spouses, meta: { ...(S.meta || {}), family: fam(), branch: br() }, sel: S.sel, hits: S.hits, today: new Date().toLocaleDateString('vi-VN') }) : '';
   else if (L === 'pk') tr.innerHTML = `<div class="pk">${rs.map(pkItem).join('')}</div>`;
   else if (L === 'g') {
     const set = new Set(); const walk = (p) => { set.add(p.id); kids(p.id).forEach(walk); }; rs.forEach(walk);
@@ -359,8 +361,18 @@ function drawTree() {
   $('zr').textContent = Math.round(S.z * 100) + '%';
   $('hits').textContent = S.q ? (S.hits.length ? `${S.hi >= 0 ? S.hi + 1 + '/' : ''}${S.hits.length} kết quả` : 'Không thấy') : '';
   panel();
+  equalize();
+  if (rs.length && !S.centered && L === 't') { S.centered = true; requestAnimationFrame(fitZoom); }
   if (rs.length && !S.centered && L === 'v') { S.centered = true; const v = $('vp'); v.scrollLeft = (v.scrollWidth - v.clientWidth) / 2; }
 }
+/* các khung tên cùng đời (cùng hàng) cao bằng nhau */
+function equalize() {
+  const tr = $('tree'); if (!tr.getClientRects().length || (!/\b(v|h)\b/.test(tr.className) && S.layout !== 'g')) return;
+  const ns = [...tr.querySelectorAll('.nd[data-g]')], by = {}, z = S.z * S.fs || 1;
+  for (const n of ns) { n.style.height = ''; (by[n.dataset.g] = by[n.dataset.g] || []).push(n); }
+  for (const g in by) { const h = Math.max(...by[g].map((n) => n.getBoundingClientRect().height)) / z; for (const n of by[g]) n.style.height = h + 'px'; }
+}
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(equalize);
 function panel() {
   const pn = $('pn'), p = P()[S.sel];
   if (!p) { pn.hidden = true; return; }
@@ -687,7 +699,7 @@ function drawSiteCfg() {
   $('siteCfg').innerHTML = `<label class="c w"><input type="checkbox" id="g-allowReg"${c.allowReg ? ' checked' : ''}> Cho phép người được mời tự đăng ký thành viên</label>
   <label class="c w"><input type="checkbox" id="g-autoApprove"${c.autoApprove ? ' checked' : ''}> Tự duyệt người đăng ký thành Thành viên</label>
   <label>Giao diện mặc định<select id="g-skin"><option value="">Từ đường</option>${SKINS.slice(1).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
-  <label>Cách hiển thị phả đồ mặc định<select id="g-layout"><option value="">Cây dọc</option><option value="h">Cây ngang</option><option value="pk">Phả ký</option><option value="g">Theo đời</option></select></label>
+  <label>Cách hiển thị phả đồ mặc định<select id="g-layout"><option value="">Cây dọc</option><option value="h">Cây ngang</option><option value="pk">Phả ký</option><option value="g">Theo đời</option><option value="t">Tranh phả đồ</option></select></label>
   <label>Người liên hệ (trưởng ban liên lạc)<input id="g-contactName" maxlength="80" value="${esc(c.contactName)}"></label>
   <label>Điện thoại liên hệ<input id="g-contactPhone" maxlength="30" value="${esc(c.contactPhone)}"></label>
   <label class="w">Lời nhắn hiện cho khách<textarea id="g-guestNote" rows="2" maxlength="600">${esc(c.guestNote)}</textarea></label>
@@ -970,6 +982,20 @@ $('v-cay').addEventListener('click', (e) => {
   if (a) ({ close: () => { S.sel = null; render(); }, edit: () => personForm('edit', S.sel), child: () => personForm('child', S.sel), spouse: () => personForm('spouse', S.sel), del: () => delPerson(S.sel), focus: () => { S.focus = S.focus === S.sel ? null : S.sel; S.centered = false; render(); } })[a.dataset.a]();
 });
 $('addRoot').addEventListener('click', () => personForm('root'));
+/* tải tranh phả đồ thành ảnh PNG */
+$('dlPoster').addEventListener('click', async () => {
+  const sv = $('tree').querySelector('svg.poster'); if (!sv) return;
+  const w = +sv.getAttribute('width'), h = +sv.getAttribute('height'), k = Math.min(2, 9000 / Math.max(w, h));
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    if (!blob) throw new Error('canvas');
+    await saveFile('Pha-do-ho-' + fam().replace(/\s+/g, '-') + '.png', blob);
+  } catch (e) { toast('Không tạo được ảnh: ' + (e.message || e)); } finally { URL.revokeObjectURL(url); }
+});
 $('addRoot2').addEventListener('click', () => personForm('root'));
 $('q').addEventListener('input', () => {
   S.q = $('q').value.trim(); const q = norm(S.q);
@@ -981,7 +1007,7 @@ let dr = null; const vp = $('vp');
 /* phóng to, thu nhỏ phả đồ: nút, Ctrl + lăn chuột, chụm hai ngón */
 function setZoom(z, cx, cy) {
   const z0 = S.z * S.fs, r = vp.getBoundingClientRect();
-  z = Math.min(3, Math.max(0.25, Math.round(z * 100) / 100));
+  z = Math.min(3, Math.max(0.1, Math.round(z * 100) / 100));
   if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
   const px = (vp.scrollLeft + cx) / z0, py = (vp.scrollTop + cy) / z0;
   S.z = z; store.set('gp-z', z);
@@ -989,7 +1015,7 @@ function setZoom(z, cx, cy) {
   vp.scrollLeft = px * z * S.fs - cx; vp.scrollTop = py * z * S.fs - cy;
 }
 function fitZoom() {
-  const ns = [...$('tree').querySelectorAll('.nd, .pk, .gen')]; if (!ns.length) return;
+  const ns = [...$('tree').querySelectorAll('.nd, .pk, .gen, .poster')]; if (!ns.length) return;
   let l = Infinity, r = -Infinity; for (const n of ns) { const b = n.getBoundingClientRect(); l = Math.min(l, b.left); r = Math.max(r, b.right); }
   const cw = vp.clientWidth - 24, w = r - l;
   if (w > 0) setZoom(Math.min(1.5, S.z * cw / w));
