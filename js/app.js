@@ -324,7 +324,7 @@ function card(p, sp) {
 }
 function node(p) {
   const sp = spouses(p.id), ks = kids(p.id), c = S.col.has(p.id);
-  return `<li><div class="cp">${card(p)}${sp.map((s) => '<i class="lk"></i>' + card(s, 1)).join('')}</div>` +
+  return `<li><div class="cp g${Math.min(gen(p), 6)}">${card(p)}${sp.map((s) => '<i class="lk"></i>' + card(s, 1)).join('')}</div>` +
     (ks.length ? `<button type="button" class="tg" data-t="${esc(p.id)}" aria-label="${c ? 'Mở' : 'Thu gọn'} nhánh">${c ? '+' + desc(p.id) : '−'}</button>` : '') +
     (ks.length && !c ? `<ul>${ks.map(node).join('')}</ul>` : '') + '</li>';
 }

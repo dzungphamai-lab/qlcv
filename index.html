@@ -133,6 +133,22 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tree.v li:first-child::after{border-radius:8px 0 0 0}
 .tree.v ul ul::before{content:"";position:absolute;top:0;left:50%;height:22px;border-left:2px solid var(--line)}
 .tree.v .tg{margin-top:4px}
+/* khung phả đồ dọc theo mẫu phả đồ gia tộc */
+.tree.v{--line:#e6ac00}
+.tree.v .cp{position:relative;flex-direction:column;justify-content:center;gap:0;padding:14px 22px;min-height:72px;min-width:176px;max-width:260px;background:var(--fc);color:var(--ft);text-align:center;-webkit-mask:radial-gradient(circle at 0 0,#0000 13px,#000 13.5px) 0 0/51% 51% no-repeat,radial-gradient(circle at 100% 0,#0000 13px,#000 13.5px) 100% 0/51% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 13px,#000 13.5px) 0 100%/51% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 13px,#000 13.5px) 100% 100%/51% 51% no-repeat;mask:radial-gradient(circle at 0 0,#0000 13px,#000 13.5px) 0 0/51% 51% no-repeat,radial-gradient(circle at 100% 0,#0000 13px,#000 13.5px) 100% 0/51% 51% no-repeat,radial-gradient(circle at 0 100%,#0000 13px,#000 13.5px) 0 100%/51% 51% no-repeat,radial-gradient(circle at 100% 100%,#0000 13px,#000 13.5px) 100% 100%/51% 51% no-repeat}
+.tree.v .cp::before{content:"";position:absolute;inset:5px;border:16px solid transparent;border-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M10 1.5H38A8.5 8.5 0 0 0 46.5 10V38A8.5 8.5 0 0 0 38 46.5H10A8.5 8.5 0 0 0 1.5 38V10A8.5 8.5 0 0 0 10 1.5Z' fill='none' stroke='%23b51d1d' stroke-width='1.6'/%3E%3C/svg%3E") 16 stretch;pointer-events:none}
+.tree.v .g1{--ft:#fbe3a0;-webkit-mask:none;mask:none;border-radius:4px;padding:16px 34px;min-width:220px;background:linear-gradient(90deg,#b07a1c,#ffe9a6 45%,#c8902a) left/14px 100% no-repeat,linear-gradient(90deg,#b07a1c,#ffe9a6 45%,#c8902a) right/14px 100% no-repeat,linear-gradient(#ec4a33,#c4221a);box-shadow:0 4px 10px #0003}
+.tree.v .g1::before{inset:4px 18px;border:2px solid #f2c75c;border-image:none;border-left:0;border-right:0}
+.tree.v .g2{--fc:#ff5a0f;--ft:#fff}.tree.v .g3{--fc:#ff6a1a;--ft:#fff}.tree.v .g4{--fc:#ff8a00;--ft:#fff}
+.tree.v .g5{--fc:#ffa600;--ft:#a3171a}.tree.v .g6{--fc:#ffb95c;--ft:#a3171a}
+.tree.v .nd{background:none;border:0;min-width:0;max-width:none;padding:3px 6px;justify-content:center;text-align:center;color:inherit;border-radius:6px;position:relative;z-index:1}
+.tree.v .nd .av{display:none}
+.tree.v .nd b{font:700 14px/1.25 "Noto Serif",Georgia,serif;text-transform:uppercase;letter-spacing:.2px}
+.tree.v .nd span{color:inherit;opacity:.92;font-style:italic;font-size:12.5px}
+.tree.v .nd.x b::after{content:"";display:inline-block;width:1em;height:1em;margin-left:5px;vertical-align:-.12em;background:currentColor;-webkit-mask:var(--hgi) center/contain no-repeat;mask:var(--hgi) center/contain no-repeat}
+.tree.v .cp .lk{border:0;width:auto;height:auto;line-height:1;font-weight:700}.tree.v .cp .lk::before{content:"–"}
+.tree.v .nd.on{outline:2px solid currentColor;outline-offset:-1px}.tree.v .nd.hit{box-shadow:none;background:#fff5}
+.tree.v .nd.me b{text-decoration:underline;text-underline-offset:3px}
 /* horizontal */
 .tree.h ul{flex-direction:column;justify-content:center;padding-left:26px}
 .tree.h>ul{padding-left:0}
