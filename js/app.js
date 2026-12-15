@@ -740,7 +740,7 @@ function drawAcctPage() {
   } else if (S.in) {
     $('tkWho').innerHTML = `<div class="who"><div class="ai">${esc((nm || roleName(real)).slice(0, 1).toUpperCase())}</div><div class="wi"><h3>${esc(nm || 'Tài khoản của bạn')}</h3>
     <div class="row"><span class="role">${esc(S.who.owner ? 'Chủ trang · Quản trị' : roleName(real))}</span>${S.mode === 'srv' && S.srvMe && S.srvMe.uid ? `<span class="mute">Tên đăng nhập: <b>${esc(S.srvMe.uid)}</b></span>` : ''}</div></div>
-    <button class="b s" type="button" id="logout">Đăng xuất</button></div>`;
+    <button class="b lo" type="button" id="logout" aria-label="Đăng xuất" title="Đăng xuất"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg></button></div>`;
     h += `<div class="card" style="margin-top:16px">${regForm(m || {}, m ? 'Hồ sơ thành viên' : 'Liên kết bạn với phả đồ')}</div>`;
     if (S.can.remind) {
       const pf = prefs();
