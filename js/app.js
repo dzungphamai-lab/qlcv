@@ -23,14 +23,29 @@ const FUNDK = [['khuyenhoc', 'Khuyến học'], ['huonghoa', 'Hương hỏa'], [
 const BANKS = [['970436', 'Vietcombank'], ['970415', 'VietinBank'], ['970418', 'BIDV'], ['970405', 'Agribank'], ['970407', 'Techcombank'], ['970422', 'MB Bank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970441', 'VIB'], ['970443', 'SHB'], ['970437', 'HDBank'], ['970448', 'OCB'], ['970426', 'MSB'], ['970440', 'SeABank'], ['970449', 'LPBank'], ['970431', 'Eximbank'], ['970428', 'Nam A Bank'], ['970409', 'Bac A Bank']];
 const SKINS = [['tuduong', 'Từ đường', ['#f3efe4', '#8f2316', '#d8261c']], ['sonmai', 'Sơn mài', ['#7c1d14', '#e9b93f', '#1d7563']], ['ngocbich', 'Ngọc bích', ['#0d5a4a', '#f6c453', '#b4441c']], ['muctau', 'Mực tàu', ['#1c1b1a', '#e0453a', '#f5f4f0']], ['sen', 'Sen hồng', ['#a3305c', '#ffd166', '#2e8b57']], ['lam', 'Lam men', ['#1d4fa0', '#ff8f7a', '#ffffff']]];
 const lbl = (arr, k) => (arr.find((x) => x[0] === k) || [, ''])[1];
-const VIEWS = ['home', 'cay', 'tin', 'lich', 'quy', 'them'];
-const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges'];
+const VIEWS = ['home', 'cay', 'tin', 'lich', 'quy', 'them', 'tk'];
+const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges', 'contacts', 'roles', 'members', 'config'];
+const ROLES = [['admin', 'Quản trị (trưởng họ)'], ['thuquy', 'Thủ quỹ'], ['bientap', 'Ban biên tập'], ['member', 'Thành viên'], ['guest', 'Khách']];
+const PERMS = [['seeTree', 'Xem phả đồ'], ['seeNews', 'Xem bảng tin'], ['seeCal', 'Xem lịch'], ['seeFund', 'Xem quỹ họ, sổ thu chi'], ['seeContacts', 'Xem điện thoại, nơi ở'], ['seeLiving', 'Xem năm sinh người còn sống'], ['remind', 'Nhận nhắc lịch, ghi nhớ riêng'], ['editTree', 'Thêm, sửa phả đồ'], ['post', 'Đăng tin'], ['pin', 'Ghim, sửa tin của người khác'], ['pledge', 'Báo đã đóng góp'], ['fund', 'Ghi sổ quỹ, tạo hoạt động'], ['users', 'Quản lý thành viên, cấu hình trang']];
+const WRITE = ['remind', 'editTree', 'post', 'pin', 'pledge', 'fund', 'users'];
+const T = true, F = false;
+const DEFP = {
+  admin: Object.fromEntries(PERMS.map(([k]) => [k, T])),
+  thuquy: { seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: F, post: T, pin: F, pledge: T, fund: T, users: F },
+  bientap: { seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: T, post: T, pin: T, pledge: T, fund: F, users: F },
+  member: { seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: F, post: T, pin: F, pledge: T, fund: F, users: F },
+  guest: { seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: F, seeLiving: F, remind: F, editTree: F, post: F, pin: F, pledge: F, fund: F, users: F }
+};
+const DEFREM = { alertDays: 3, upDays: 60, gio: T, ev: T, act: T, lead: '15' };
+const DEFSITE = { allowReg: T, autoApprove: F, skin: '', layout: '', contactName: '', contactPhone: '', guestNote: '' };
+const SUBS = [['ca', 'Cá nhân'], ['tv', 'Thành viên'], ['vt', 'Vai trò, phân quyền'], ['nl', 'Nhắc lịch'], ['ch', 'Cấu hình trang']];
 
 /* ================= state ================= */
 const S = {
   d: Object.fromEntries(COLS.map((c) => [c, {}])), meta: {}, mine: {}, loaded: false,
   view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: 1, focus: null,
-  layout: store.get('gp-layout', 'v'), skin: store.get('gp-skin', 'tuduong'), me: store.get('gp-me', ''),
+  layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: store.get('gp-me', ''), sub: 'ca', mf: 'pend', preview: '',
+  who: { uid: '', owner: false, canW: false, canA: false, out: false }, role: 'guest', perm: {},
   can: { w: true, a: true }, uid: null, names: {}, pk: 'all', cal: null, calSel: ymd(today0()),
   alertOff: false, mode: 'local'
 };
@@ -91,6 +106,37 @@ async function act(fn, okMsg) {
   }
 }
 
+/* ================= roles & permissions ================= */
+const cfg = (id) => (S.d.config[id] || {});
+const remCfg = () => ({ ...DEFREM, ...cfg('remind') });
+const siteCfg = () => ({ ...DEFSITE, ...cfg('site') });
+const myMember = () => S.who.uid ? S.d.members[S.who.uid] : null;
+function baseRole() {
+  if (S.who.owner) return 'admin';
+  const r = S.who.uid && S.d.roles[S.who.uid] && S.d.roles[S.who.uid].role;
+  if (ROLES.some((x) => x[0] === r)) return r;
+  return myMember() && siteCfg().autoApprove && S.who.canW ? 'member' : 'guest';
+}
+function computePerms() {
+  const real = baseRole();
+  const role = S.preview && real === 'admin' ? S.preview : real;
+  const over = (cfg('roles').perms || {})[role] || {};
+  const p = {};
+  for (const [k] of PERMS) {
+    let v = role === 'admin' ? T : (k in over ? !!over[k] : DEFP[role][k]);
+    if (role === 'guest' && (WRITE.includes(k) || k === 'seeContacts')) v = F;
+    if (WRITE.includes(k) && k !== 'remind' && !S.who.canW) v = F;
+    if ((k === 'fund' || k === 'users') && !S.who.canA) v = F;
+    if (k === 'remind' && S.who.out) v = F;
+    p[k] = v;
+  }
+  S.role = role; S.realRole = real; S.perm = p;
+  S.can = { w: p.editTree, a: p.fund, post: p.post, pin: p.pin, pledge: p.pledge, remind: p.remind, users: p.users };
+  const mm = myMember();
+  if (mm && mm.pid && P()[mm.pid]) S.me = mm.pid;
+}
+const roleName = (r) => lbl(ROLES, r) || 'Khách';
+
 /* ================= people model ================= */
 const byOrder = (a, b) => (+a.order || 99) - (+b.order || 99) || String(a.born || '').localeCompare(String(b.born || '')) || a.name.localeCompare(b.name, 'vi');
 const kids = (id) => Object.values(P()).filter((p) => p.parent === id && !p.spouseOf).sort(byOrder);
@@ -98,8 +144,9 @@ const spouses = (id) => Object.values(P()).filter((p) => p.spouseOf === id).sort
 const roots = () => Object.values(P()).filter((p) => !p.spouseOf && (!p.parent || !P()[p.parent])).sort((a, b) => String(a.born || '').localeCompare(String(b.born || '')));
 function gen(p) { let g = 1, c = p && p.spouseOf ? P()[p.spouseOf] : p, n = 0; while (c && c.parent && P()[c.parent] && n++ < 300) { g++; c = P()[c.parent]; } return g; }
 const desc = (id) => kids(id).reduce((n, k) => n + 1 + desc(k.id), 0);
-const years = (p) => p.dead ? `${p.born || '?'} – ${p.died || '?'}` : (p.born ? 'Sinh ' + p.born : '');
+const years = (p) => p.dead ? `${p.born || '?'} – ${p.died || '?'}` : (p.born && S.perm.seeLiving ? 'Sinh ' + p.born : '');
 const ini = (n) => { const w = String(n || '').trim().split(/\s+/); return esc((w[w.length - 1] || '?')[0].toUpperCase()); };
+const ct = (p) => ({ phone: p.phone || '', place: p.place || '', ...(S.d.contacts[p.id] || {}) });
 const photoOk = (s) => typeof s === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
 const av = (p) => photoOk(p.photo) ? `<img alt="" src="${p.photo}">` : ini(p.name);
 function chain(id) { const r = []; let c = P()[id], n = 0; while (c && n++ < 300) { r.push(c.id); c = P()[c.parent]; } return r; }
@@ -161,7 +208,7 @@ function occ(from, days) {
   const gio = people.filter((p) => p.dead && parseGio(p.gio)).map((p) => ({ p, g: parseGio(p.gio) }));
   const posts = Object.values(S.d.posts).filter((p) => p.date);
   const acts = Object.values(S.d.acts).filter((a) => a.status !== 'closed');
-  const mine = Object.values(S.mine).filter((r) => r.date && !r.done);
+  const mine = Object.values(S.mine).filter((r) => r.kind !== 'prefs' && r.date && !r.done);
   for (let i = 0; i < days; i++) {
     const d = addD(from, i), k = ymd(d), L = lun(d), mmdd = k.slice(5);
     const Ln = L.d >= 29 ? lun(addD(d, 1)) : null, lastDay = Ln && Ln.d === 1;
@@ -182,6 +229,12 @@ function occ(from, days) {
   }
   return out;
 }
+const prefs = () => ({ gio: 'all', ev: T, act: T, ...(S.mine.prefs || {}) });
+function directSet() { const s2 = new Set(); if (!S.me || !P()[S.me]) return s2; for (const id of chain(S.me)) { s2.add(id); spouses(id).forEach((x) => s2.add(x.id)); } return s2; }
+function remindOcc(from, days) {
+  const rc = remCfg(), pf = prefs(), ds = pf.gio === 'direct' ? directSet() : null;
+  return occ(from, days).filter((o) => o.kind === 'mine' || (o.kind === 'gio' ? rc.gio && pf.gio !== 'off' && (!ds || ds.has(o.pid)) : o.act ? rc.act && pf.act : rc.ev && pf.ev));
+}
 const repLbl = (r) => ({ none: 'Ghi nhớ của tôi', y: 'Hằng năm theo dương lịch', yl: `Hằng năm ngày ${r.ld}/${r.lm} âm lịch`, ml: `Hằng tháng ngày ${r.ld} âm lịch` }[r.rep || 'none']);
 function rel(d) {
   const n = Math.round((d - today0()) / 864e5);
@@ -192,7 +245,14 @@ function rel(d) {
 let raf = 0;
 function render() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 function draw() {
-  document.documentElement.dataset.skin = S.skin;
+  computePerms();
+  const site = siteCfg();
+  document.documentElement.dataset.skin = S.skin || site.skin || 'tuduong';
+  if (!S.layout) S.layout = site.layout || 'v';
+  const seeMap = { cay: 'seeTree', tin: 'seeNews', lich: 'seeCal', quy: 'seeFund' };
+  if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
+  for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
+  drawAcct();
   const m = S.meta || {};
   $('ttl').textContent = 'Gia phả ' + (m.family || 'dòng họ');
   $('sub').textContent = m.origin || 'Gia phả online';
@@ -201,13 +261,13 @@ function draw() {
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view);
   for (const v of VIEWS) $('v-' + v).hidden = v !== S.view;
   for (const e of document.querySelectorAll('.adm')) e.hidden = !S.can.a;
-  $('addPost').hidden = !S.can.w; $('addRoot').hidden = !S.can.w;
-  const soon = occ(t, 4);
+  $('addPost').hidden = !S.can.post; $('addRoot').hidden = !S.can.w; $('addRoot2').hidden = !S.can.w;
+  const soon = S.perm.remind ? remindOcc(t, remCfg().alertDays + 1) : [];
   $('badge').hidden = !soon.length; $('badge').textContent = soon.length;
   const al = $('al');
   al.hidden = S.alertOff || !soon.length || S.view === 'home';
   if (!al.hidden) al.innerHTML = `<div><b>Sắp tới:</b> ${soon.slice(0, 3).map((o) => `${esc(o.title)} (${rel(o.d).toLowerCase()})`).join(' · ')}${soon.length > 3 ? ` và ${soon.length - 3} việc khác` : ''}</div><a class="b s" href="#lich">Xem lịch</a><button class="b s" type="button" id="alx" aria-label="Ẩn nhắc">✕</button>`;
-  ({ home: drawHome, cay: drawTree, tin: drawNews, lich: drawCal, quy: drawFund, them: drawMore })[S.view]();
+  ({ tk: drawAcctPage, home: drawHome, cay: drawTree, tin: drawNews, lich: drawCal, quy: drawFund, them: drawMore })[S.view]();
 }
 
 /* ---------- home ---------- */
@@ -217,11 +277,13 @@ function drawHome() {
   const m = S.meta || {}, t = today0(), L = lun(t), st = stats();
   $('plq').textContent = m.family ? 'Họ ' + m.family : 'Dòng họ';
   $('cap').innerHTML = m.origin ? `<b>Quê quán:</b> ${esc(m.origin)}` : 'Nơi con cháu cùng xem phả đồ, nhớ ngày giỗ và theo dõi việc họ.';
-  const up = occ(t, 30), nx = up[0];
+  const up = S.perm.remind ? remindOcc(t, 30) : [], nx = up[0];
+  $('hRem').parentElement.hidden = !S.perm.remind; $('hNews').parentElement.hidden = !S.perm.seeNews; $('hFund').parentElement.hidden = !S.perm.seeFund;
+  for (const a of document.querySelectorAll('.tiles a')) { const h = a.getAttribute('href'); a.hidden = (h === '#lich' && !S.perm.remind) || (h === '#quy' && !S.perm.seeFund) || (h === '#cay' && !S.perm.seeTree); }
   $('hcal').innerHTML = `<div class="top"><span>Tháng ${t.getMonth() + 1} · ${t.getFullYear()}</span><span>Hôm nay</span></div>
   <div class="mid"><div class="day">${t.getDate()}</div><div class="wd2">${WDF[t.getDay()]}</div>
   <div class="lu"><div>Ngày<b>${L.d}</b></div><div>Tháng<b>${MON[L.m - 1]}${L.leap ? ' nhuận' : ''}</b></div><div>Năm<b>${esc(Lunar.canChi(L.y))}</b></div></div></div>
-  <div class="nx">${nx ? `Sắp tới: <b>${esc(nx.title)}</b> · ${rel(nx.d).toLowerCase()}${nx.kind === 'gio' ? ` (${esc(nx.sub.split(' · ')[0].toLowerCase())})` : ''}` : 'Không có ngày giỗ hay việc họ nào trong 30 ngày tới.'}</div>
+  <div class="nx">${!S.perm.remind ? (S.who.out ? 'Đăng nhập để xem gia phả.' : 'Đăng ký thành viên để nhận nhắc ngày giỗ và việc họ.') : nx ? `Sắp tới: <b>${esc(nx.title)}</b> · ${rel(nx.d).toLowerCase()}${nx.kind === 'gio' ? ` (${esc(nx.sub.split(' · ')[0].toLowerCase())})` : ''}` : 'Không có ngày giỗ hay việc họ nào trong 30 ngày tới.'}</div>
   <div class="st3"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>còn sống</span></div></div>`;
   $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
   const ps = Object.values(S.d.posts).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at))).slice(0, 5);
@@ -288,8 +350,8 @@ function panel() {
   const lk = (q) => `<a data-go="${esc(q.id)}">${esc(q.name)}</a>`;
   const rows = [
     ['Đời', esc(p.spouseOf ? `dâu/rể đời ${gen(p)}` : 'thứ ' + gen(p))], ['Giới tính', p.gender === 'f' ? 'Nữ' : 'Nam'],
-    ['Năm sinh', esc(p.born)], ['Năm mất', p.dead ? esc(p.died || 'Không rõ') : ''], ['Ngày giỗ', p.dead && p.gio ? esc(p.gio) + ' âm lịch' : ''],
-    ['An táng', esc(p.burial)], ['Con thứ', esc(p.order)], ['Nghề nghiệp', esc(p.job)], ['Nơi ở', esc(p.place)], ['Điện thoại', esc(p.phone)],
+    ['Năm sinh', p.dead || S.perm.seeLiving ? esc(p.born) : ''], ['Năm mất', p.dead ? esc(p.died || 'Không rõ') : ''], ['Ngày giỗ', p.dead && p.gio ? esc(p.gio) + ' âm lịch' : ''],
+    ['An táng', esc(p.burial)], ['Con thứ', esc(p.order)], ['Nghề nghiệp', esc(p.job)], ['Nơi ở', S.perm.seeContacts ? esc(ct(p).place) : ''], ['Điện thoại', S.perm.seeContacts ? esc(ct(p).phone) : ''],
     ['Cha/mẹ', par ? lk(par) + (w ? ' và ' + lk(w) : '') : ''], [p.gender === 'f' ? 'Chồng' : 'Vợ', sp ? lk(sp) : ss.map(lk).join(', ')], ['Con', ks.map(lk).join(', ')]
   ].filter((r) => r[1]);
   const me = P()[S.me], k1 = me && me.id !== p.id ? kin(p.id, me.id) : '', k2 = me && me.id !== p.id ? kin(me.id, p.id) : '';
@@ -326,7 +388,7 @@ function drawNews() {
   $('hero').innerHTML = `<div class="card"><h2>${esc(m.family ? 'Dòng họ ' + m.family : 'Dòng họ chúng ta')}</h2><p style="margin:8px 0 0;white-space:pre-wrap">${esc(m.intro || 'Nơi con cháu trong họ cùng xem phả đồ, theo dõi ngày giỗ, đọc thông báo và minh bạch các khoản đóng góp.')}</p>${m.origin ? `<p style="margin:10px 0 0"><b style="color:var(--ac)">Quê quán:</b> ${esc(m.origin)}</p>` : ''}</div>
   <div class="stats"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>người còn sống</span></div><div><b>${Object.values(S.d.posts).length}</b><span>tin đã đăng</span></div></div>`;
   const open = Object.values(S.d.acts).filter((a) => a.status !== 'closed').sort((a, b) => String(b.start).localeCompare(String(a.start)));
-  $('openActs').innerHTML = open.length ? `<div class="h2"><h2>Đang vận động đóng góp</h2><a class="b s" href="#quy">Xem quỹ họ</a></div><div class="grid">${open.slice(0, 3).map(actCard).join('')}</div>` : '';
+  $('openActs').innerHTML = open.length && S.perm.seeFund ? `<div class="h2"><h2>Đang vận động đóng góp</h2><a class="b s" href="#quy">Xem quỹ họ</a></div><div class="grid">${open.slice(0, 3).map(actCard).join('')}</div>` : '';
   $('pk').innerHTML = [['all', 'Tất cả'], ...POSTK].map(([k, l]) => `<button type="button" data-pk="${k}" class="${S.pk === k ? 'on' : ''}">${l}</button>`).join('');
   const ps = Object.values(S.d.posts).filter((p) => S.pk === 'all' || p.kind === S.pk).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at)));
   names(ps.map((p) => p.by));
@@ -336,7 +398,7 @@ function drawNews() {
     ${d ? `<div class="ev"><div class="dt"><b>${d.getDate()}</b><span>Th ${d.getMonth() + 1}</span></div><div><h3>${esc(p.title)}</h3><div class="mute" style="font-size:14px">${esc([WD[d.getDay()] + ' ' + dmy(p.date), (() => { const l = lun(d); return `${l.d}/${l.m} âm lịch`; })(), p.place].filter(Boolean).join(' · '))}</div></div></div>` : `<h3>${esc(p.title)}</h3>`}
     ${p.body ? `<p class="body">${esc(p.body)}</p>` : ''}
     <div class="meta"><span>${esc(S.names[p.by] || 'Thành viên')}</span><span>${esc(p.at ? dmy(p.at.slice(0, 10)) : '')}</span></div>
-    <div class="row">${fut ? `<button class="b s" type="button" data-remind="${esc(p.id)}">Nhắc tôi</button>` : ''}${S.can.a ? `<button class="b s" type="button" data-pin="${esc(p.id)}">${p.pinned ? 'Bỏ ghim' : 'Ghim'}</button>` : ''}${S.can.a || mineP ? `<button class="b s" type="button" data-pe="${esc(p.id)}">Sửa</button><button class="b s d" type="button" data-pd="${esc(p.id)}">Xóa</button>` : ''}</div></article>`;
+    <div class="row">${fut && S.can.remind ? `<button class="b s" type="button" data-remind="${esc(p.id)}">Nhắc tôi</button>` : ''}${S.can.pin ? `<button class="b s" type="button" data-pin="${esc(p.id)}">${p.pinned ? 'Bỏ ghim' : 'Ghim'}</button>` : ''}${S.can.pin || (mineP && S.can.post) ? `<button class="b s" type="button" data-pe="${esc(p.id)}">Sửa</button><button class="b s d" type="button" data-pd="${esc(p.id)}">Xóa</button>` : ''}</div></article>`;
   }).join('') : `<div class="empty" style="grid-column:1/-1">Chưa có tin nào${S.pk !== 'all' ? ' ở mục này' : ''}. Hãy đăng thông báo họp họ, lịch giỗ tổ hay tin vui trong họ.</div>`;
   const rec = Object.values(P()).filter((p) => p.created).sort((a, b) => b.created.localeCompare(a.created)).slice(0, 6);
   $('recent').innerHTML = rec.length ? rec.map((p) => `<div class="li"><span class="k mine"></span><div><b>${esc(p.name)}</b><small>${esc(p.spouseOf ? 'Dâu/rể đời ' + gen(p) : 'Đời ' + gen(p))} · thêm ngày ${esc(dmy(p.created.slice(0, 10)))}</small></div><a class="b s" href="#cay" data-show="${esc(p.id)}">Xem</a></div>`).join('') : '<div class="empty">Chưa có thay đổi nào.</div>';
@@ -365,10 +427,12 @@ function drawCal() {
   $('dTitle').textContent = `${WD[sd.getDay()]} ${dmy(S.calSel)} · ${SL.d}/${SL.m}${SL.leap ? ' nhuận' : ''} âm lịch`;
   const di = occ(sd, 1);
   $('dayList').innerHTML = di.length ? di.map((o) => itemLi(o)).join('') : '<div class="empty">Không có việc gì trong ngày này.</div>';
-  const up = occ(t, 60);
+  for (const id of ['upc', 'mine', 'mineNote', 'ics', 'addRemDay']) $(id).hidden = !S.can.remind;
+  for (const e of document.querySelectorAll('#v-lich .h2 h2')) if (/Sắp tới|Ghi nhớ/.test(e.textContent)) e.parentElement.hidden = !S.can.remind;
+  const up = remindOcc(t, remCfg().upDays);
   $('upc').innerHTML = up.length ? up.map((o) => itemLi(o, 1)).join('') : '<div class="empty">Chưa có ngày giỗ, sự kiện hay nhắc việc nào trong 60 ngày tới. Ngày giỗ tự hiện khi phả đồ có người đã mất kèm ngày giỗ.</div>';
   $('mineNote').textContent = S.mode === 'cloud' && S.uid ? 'Chỉ mình bạn thấy các ghi nhớ này.' : 'Ghi nhớ đang lưu trên trình duyệt này.';
-  const mine = Object.values(S.mine).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(a.date || '9').localeCompare(String(b.date || '9')));
+  const mine = Object.values(S.mine).filter((r) => r.kind !== 'prefs').sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || String(a.date || '9').localeCompare(String(b.date || '9')));
   $('mine').innerHTML = mine.length ? mine.map((r) => `<div class="li${r.done ? ' done' : ''}"><input type="checkbox" data-done="${esc(r.id)}" ${r.done ? 'checked' : ''} aria-label="Đã xong" style="width:22px;height:22px;accent-color:var(--sel)"><div><b>${esc(r.title)}</b><small>${esc([r.date ? dmy(r.date) : '', r.date ? repLbl(r) : '', r.body].filter(Boolean).join(' · '))}</small></div><button class="b s" type="button" data-re="${esc(r.id)}">Sửa</button></div>`).join('') : '<div class="empty">Ghi lại việc cần nhớ: cúng rằm, mùng một, sinh nhật ông bà, hẹn đóng góp…</div>';
 }
 
@@ -438,9 +502,13 @@ function personOpts(sel, blank) {
   return `<option value="">${blank}</option>` + ps.map((p) => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.born ? ' (' + esc(p.born) + ')' : ''} · đời ${gen(p)}</option>`).join('');
 }
 function drawMore() {
-  $('skins').innerHTML = SKINS.map(([k, n, c]) => `<button type="button" data-skin="${k}" class="${S.skin === k ? 'on' : ''}"><div class="sw" style="background:${c[0]}">${c.slice(1).map((x) => `<u style="background:${x}"></u>`).join('')}</div><span>${n}</span></button>`).join('');
+  $('skins').innerHTML = SKINS.map(([k, n, c]) => `<button type="button" data-skin="${k}" class="${(S.skin || siteCfg().skin || 'tuduong') === k ? 'on' : ''}"><div class="sw" style="background:${c[0]}">${c.slice(1).map((x) => `<u style="background:${x}"></u>`).join('')}</div><span>${n}</span></button>`).join('');
   const ae = document.activeElement;
-  if (ae !== $('meSel')) $('meSel').innerHTML = personOpts(S.me, 'Chưa chọn');
+  const subs = SUBS.filter(([k]) => k === 'ca' || S.can.users);
+  if (!subs.some(([k]) => k === S.sub)) S.sub = 'ca';
+  $('subnav').innerHTML = subs.length > 1 ? subs.map(([k, l]) => `<button type="button" data-sub="${k}" class="${S.sub === k ? 'on' : ''}">${l}${k === 'tv' && pendingCount() ? ` (${pendingCount()})` : ''}</button>`).join('') : '';
+  for (const [k] of SUBS) $('s-' + k).hidden = k !== S.sub;
+  if (S.sub === 'tv') drawMembers(); else if (S.sub === 'vt') drawMatrix(); else if (S.sub === 'nl') drawRemCfg(); else if (S.sub === 'ch') drawSiteCfg();
   const k1 = $('k1').value, k2 = $('k2').value;
   if (ae !== $('k1')) $('k1').innerHTML = personOpts(k1 || S.me, 'Người thứ nhất');
   if (ae !== $('k2')) $('k2').innerHTML = personOpts(k2, 'Người thứ hai');
@@ -456,6 +524,122 @@ function drawKin() {
   if (!A || !B) { $('kOut').textContent = 'Chọn hai người để xem họ xưng hô với nhau thế nào.'; return; }
   const x = kin(a, b), y = kin(b, a);
   $('kOut').innerHTML = x ? `<b>${esc(B.name)}</b> gọi <b>${esc(A.name)}</b> là <b style="color:var(--sel)">${esc(x)}</b>.<br><b>${esc(A.name)}</b> gọi <b>${esc(B.name)}</b> là <b style="color:var(--sel)">${esc(y)}</b>.` : 'Hai người này chưa nối được với nhau trong phả đồ.';
+}
+
+/* ---------- account & admin ---------- */
+const pendingCount = () => siteCfg().autoApprove ? 0 : Object.keys(S.d.members).filter((id) => !S.d.roles[id]).length;
+function drawAcct() {
+  const nm = S.who.out ? '' : S.names[S.who.uid] || (S.mode === 'local' ? 'Chế độ thử' : '');
+  const pend = S.realRole === 'guest' && myMember();
+  $('acI').textContent = S.who.out ? '?' : (nm || roleName(S.realRole)).trim().slice(0, 1).toUpperCase();
+  $('acN').innerHTML = S.who.out ? 'Đăng nhập' : `${esc(nm || 'Tài khoản')}<small>${esc(pend ? 'Chờ duyệt' : roleName(S.role))}${S.preview ? ' (xem thử)' : ''}</small>`;
+}
+function regForm(m, title) {
+  return `<form class="frm" id="regF"><h3 style="grid-column:1/-1;font-size:20px">${esc(title)}</h3>
+  <label class="w">Họ và tên trong dòng họ<input id="r-name" maxlength="80" value="${esc(m.name || '')}" required></label>
+  <label class="w">Bạn là ai trong phả đồ<select id="r-pid">${personOpts(m.pid || '', 'Chưa có trong phả đồ')}</select></label>
+  <label>Chi, phái<input id="r-branch" maxlength="80" value="${esc(m.branch || '')}" placeholder="vd. Chi trưởng"></label>
+  <label>Điện thoại<input id="r-phone" maxlength="30" value="${esc(m.phone || '')}"></label>
+  <label class="w">Lời nhắn cho trưởng họ<textarea id="r-msg" rows="2" maxlength="500">${esc(m.msg || '')}</textarea></label>
+  <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">${m.name ? 'Lưu hồ sơ' : 'Gửi đăng ký'}</button></div></form>`;
+}
+function drawAcctPage() {
+  const site = siteCfg(), m = myMember(), real = S.realRole, nm = S.names[S.who.uid] || '';
+  const pend = real === 'guest' && m;
+  const contact = site.contactName || site.contactPhone ? `<p style="margin:8px 0 0">Liên hệ: <b>${esc(site.contactName)}</b>${site.contactPhone ? ' · ' + esc(site.contactPhone) : ''}</p>` : '';
+  $('tkWho').innerHTML = `<div class="who"><div class="ai">${esc((S.who.out ? '?' : (nm || roleName(real))).slice(0, 1).toUpperCase())}</div><div style="flex:1"><h3 style="font-size:24px">${esc(S.who.out ? 'Chưa đăng nhập' : nm || (S.mode === 'local' ? 'Chế độ thử trên máy' : 'Tài khoản của bạn'))}</h3>
+  <div class="row" style="margin-top:6px"><span class="role ${real === 'guest' ? (pend ? 'pend' : 'guest') : ''}">${pend ? 'Chờ duyệt' : esc(S.who.owner ? 'Chủ trang · Quản trị' : roleName(real))}</span>${m && m.pid && P()[m.pid] ? `<span class="mute">là ${esc(P()[m.pid].name)} trong phả đồ</span>` : ''}</div></div></div>
+  <p class="mute" style="margin:12px 0 0;font-size:14px">Trang dùng tài khoản Claude của bạn để đăng nhập, nên không cần mật khẩu riêng. Muốn đăng xuất hay đổi tài khoản, hãy làm trên claude.ai.</p>`;
+  let h = '';
+  if (S.who.out) h = `<div class="lock" style="margin-top:16px"><div><b>Bạn chưa đăng nhập.</b><p style="margin:4px 0 0">Đăng nhập tài khoản Claude rồi mở lại đường link gia phả để xem phả đồ và tin của dòng họ.</p>${contact}</div></div>`;
+  else if (real === 'guest' && !S.who.canW) h = `<div class="lock" style="margin-top:16px"><div><b>Bạn đang xem với tư cách khách.</b><p style="margin:4px 0 0">Khách được xem các mục trưởng họ cho phép, nhưng không được sửa, đăng tin, đóng góp hay nhận nhắc lịch. Muốn làm thành viên, hãy nhờ trưởng họ mời bạn vào trang với quyền đóng góp (Contributor), rồi quay lại đây để đăng ký.</p>${site.guestNote ? `<p style="margin:8px 0 0;white-space:pre-wrap">${esc(site.guestNote)}</p>` : ''}${contact}</div></div>`;
+  else if (!m && !S.who.owner && real === 'guest') h = site.allowReg ? `<div class="card" style="margin-top:16px"><p style="margin:0 0 12px">Đăng ký làm thành viên để nhận nhắc ngày giỗ, đăng tin và báo đóng góp. Trưởng họ sẽ duyệt và giao vai trò cho bạn.</p>${regForm({}, 'Tạo tài khoản thành viên')}</div>` : `<div class="lock" style="margin-top:16px"><div><b>Dòng họ đang tạm dừng nhận đăng ký.</b>${contact}</div></div>`;
+  else {
+    if (pend) h += `<div class="lock" style="margin-top:16px"><div><b>Hồ sơ của bạn đã gửi, đang chờ trưởng họ duyệt.</b><p style="margin:4px 0 0">Trong lúc chờ, bạn xem trang như khách.</p>${contact}</div></div>`;
+    h += `<div class="card" style="margin-top:16px">${regForm(m || {}, m ? 'Hồ sơ thành viên' : 'Liên kết bạn với phả đồ')}</div>`;
+    if (S.can.remind) {
+      const pf = prefs();
+      h += `<div class="h2"><h2>Nhắc lịch của tôi</h2></div><div class="card"><form class="frm" id="pfF">
+      <label class="w">Nhắc ngày giỗ<select id="p-gio"><option value="all">Tất cả ngày giỗ trong họ</option><option value="direct">Chỉ tổ tiên trực hệ của tôi</option><option value="off">Không nhắc</option></select></label>
+      <label class="c w"><input type="checkbox" id="p-ev"${pf.ev ? ' checked' : ''}> Nhắc họp họ, lễ và sự kiện của họ</label>
+      <label class="c w"><input type="checkbox" id="p-act"${pf.act ? ' checked' : ''}> Nhắc hạn đóng góp</label>
+      <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Trưởng họ đặt khung chung (báo trước ${remCfg().alertDays} ngày, danh sách ${remCfg().upDays} ngày). "Chỉ tổ tiên trực hệ" cần bạn đã chọn mình trong phả đồ.</p>
+      <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">Lưu</button></div></form></div>`;
+    }
+    if (real === 'admin') h += `<div class="h2"><h2>Xem thử trang như</h2></div><div class="card"><div class="row"><select class="q" id="pv">${ROLES.map(([k, l]) => `<option value="${k === 'admin' ? '' : k}"${(S.preview || '') === (k === 'admin' ? '' : k) ? ' selected' : ''}>${l}</option>`).join('')}</select><span class="mute">Chỉ đổi cách hiển thị trên máy bạn, để kiểm tra mỗi nhóm thấy gì.</span></div></div>`;
+  }
+  const ae = document.activeElement;
+  if (!(ae && $('tkBody').contains(ae) && ae.matches('input,textarea,select'))) {
+    $('tkBody').innerHTML = h;
+    const g = $('p-gio'); if (g) g.value = prefs().gio;
+  }
+}
+function drawMembers() {
+  const ids = [...new Set([...Object.keys(S.d.members), ...Object.keys(S.d.roles)])];
+  names(ids);
+  const auto = siteCfg().autoApprove, q = norm($('mq').value);
+  const rows = ids.map((id) => { const m = S.d.members[id] || {}, r = S.d.roles[id]; return { id, m, r, pend: !r && !auto }; })
+    .filter((x) => (S.mf === 'all' || x.pend) && (!q || norm([S.names[x.id], x.m.name, x.m.branch, x.m.phone].join(' ')).includes(q)))
+    .sort((a, b) => (b.pend - a.pend) || String(b.m.at || '').localeCompare(String(a.m.at || '')));
+  $('mf').innerHTML = [['pend', `Chờ duyệt (${pendingCount()})`], ['all', `Tất cả (${ids.length})`]].map(([k, l]) => `<button type="button" data-mf="${k}" class="${S.mf === k ? 'on' : ''}">${l}</button>`).join('');
+  $('mt').innerHTML = `<thead><tr><th>Tài khoản</th><th>Trong dòng họ</th><th>Điện thoại</th><th>Vai trò</th><th></th></tr></thead><tbody>${rows.map(({ id, m, r, pend }) => {
+    const self = id === S.who.uid && S.who.owner, pp = P()[m.pid];
+    return `<tr><td><b>${esc(S.names[id] || 'Tài khoản')}</b>${m.at ? `<div class="mute" style="font-size:13px">Đăng ký ${esc(dmy(String(m.at).slice(0, 10)))}</div>` : ''}</td>
+    <td>${esc(m.name || '')}${pp ? `<div class="mute" style="font-size:13px">${esc(pp.name)} · đời ${gen(pp)}</div>` : ''}${m.branch ? `<div class="mute" style="font-size:13px">${esc(m.branch)}</div>` : ''}${m.msg ? `<div style="font-size:14px;font-style:italic">“${esc(m.msg)}”</div>` : ''}</td>
+    <td>${esc(m.phone || '')}</td>
+    <td>${self ? '<span class="role">Chủ trang</span>' : `<select class="q" data-role="${esc(id)}" aria-label="Vai trò">${pend ? '<option value="">Chờ duyệt</option>' : ''}${ROLES.map(([k, l]) => `<option value="${k}"${r && r.role === k ? ' selected' : ''}${!r && !pend && k === 'member' ? ' selected' : ''}>${l}</option>`).join('')}</select>`}</td>
+    <td>${self ? '' : `<div class="row">${pend ? `<button class="b p s" type="button" data-ok-m="${esc(id)}">Duyệt</button>` : ''}<button class="b s d" type="button" data-del-m="${esc(id)}">Xóa</button></div>`}</td></tr>`;
+  }).join('') || `<tr><td colspan="5" class="mute">${S.mf === 'pend' ? 'Không có ai đang chờ duyệt.' : 'Chưa có thành viên nào đăng ký.'}</td></tr>`}</tbody>`;
+}
+let mxDirty = false, remDirty = false, siteDirty = false;
+function drawMatrix() {
+  if (mxDirty) return;
+  const over = cfg('roles').perms || {};
+  $('mx').innerHTML = `<thead><tr><th>Quyền</th>${ROLES.map(([, l]) => `<th>${esc(l.replace(' (trưởng họ)', ''))}</th>`).join('')}</tr></thead><tbody>${PERMS.map(([k, l]) => `<tr><td>${esc(l)}</td>${ROLES.map(([r]) => {
+    const lock = r === 'admin' || (r === 'guest' && (WRITE.includes(k) || k === 'seeContacts'));
+    const v = r === 'admin' ? T : lock ? F : (over[r] && k in over[r] ? !!over[r][k] : DEFP[r][k]);
+    return `<td><input type="checkbox" id="mx-${r}-${k}" aria-label="${esc(l)}: ${esc(r)}"${v ? ' checked' : ''}${lock ? ' disabled' : ''}></td>`;
+  }).join('')}</tr>`).join('')}</tbody>`;
+}
+function drawRemCfg() {
+  if (remDirty) return;
+  const c = remCfg();
+  $('remCfg').innerHTML = `<label>Báo trên thanh nhắc trước (ngày)<input id="c-alertDays" type="number" min="0" max="14" value="${esc(c.alertDays)}"></label>
+  <label>Danh sách "Sắp tới" dài (ngày)<input id="c-upDays" type="number" min="7" max="365" value="${esc(c.upDays)}"></label>
+  <label class="c w"><input type="checkbox" id="c-gio"${c.gio ? ' checked' : ''}> Nhắc ngày giỗ (lấy từ phả đồ, đổi âm sang dương)</label>
+  <label class="c w"><input type="checkbox" id="c-ev"${c.ev ? ' checked' : ''}> Nhắc họp họ, lễ, sự kiện có ngày trên bảng tin</label>
+  <label class="c w"><input type="checkbox" id="c-act"${c.act ? ' checked' : ''}> Nhắc ngày tổ chức và hạn đóng góp của hoạt động</label>
+  <label class="w">Báo trước trong tệp lịch điện thoại<select id="c-lead"><option value="15">9 giờ sáng hôm trước</option><option value="39">9 giờ sáng trước 2 ngày</option><option value="-8">8 giờ sáng ngày diễn ra</option></select></label>
+  <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Áp dụng cho mọi thành viên; mỗi người có thể tắt bớt trong trang Tài khoản. Khách không bao giờ nhận nhắc lịch.</p>
+  <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">Lưu cấu hình nhắc lịch</button></div>`;
+  $('c-lead').value = String(c.lead);
+}
+function drawSiteCfg() {
+  const m = S.meta || {};
+  $('metaBox').innerHTML = `<dl class="kv"><dt>Dòng họ</dt><dd>${esc(m.family || 'Chưa ghi')}</dd><dt>Quê quán</dt><dd>${esc(m.origin || 'Chưa ghi')}</dd><dt>Lời giới thiệu</dt><dd style="white-space:pre-wrap">${esc(m.intro || 'Chưa ghi')}</dd></dl>`;
+  const legacy = Object.values(P()).filter((p) => p.phone || p.place).length;
+  $('migC').hidden = !legacy; $('migC').textContent = `Bảo mật điện thoại, nơi ở của ${legacy} người`;
+  if (siteDirty) return;
+  const c = siteCfg();
+  $('siteCfg').innerHTML = `<label class="c w"><input type="checkbox" id="g-allowReg"${c.allowReg ? ' checked' : ''}> Cho phép người được mời tự đăng ký thành viên</label>
+  <label class="c w"><input type="checkbox" id="g-autoApprove"${c.autoApprove ? ' checked' : ''}> Tự duyệt người đăng ký thành Thành viên</label>
+  <label>Giao diện mặc định<select id="g-skin"><option value="">Từ đường</option>${SKINS.slice(1).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select></label>
+  <label>Cách hiển thị phả đồ mặc định<select id="g-layout"><option value="">Cây dọc</option><option value="h">Cây ngang</option><option value="pk">Phả ký</option><option value="g">Theo đời</option></select></label>
+  <label>Người liên hệ (trưởng ban liên lạc)<input id="g-contactName" maxlength="80" value="${esc(c.contactName)}"></label>
+  <label>Điện thoại liên hệ<input id="g-contactPhone" maxlength="30" value="${esc(c.contactPhone)}"></label>
+  <label class="w">Lời nhắn hiện cho khách<textarea id="g-guestNote" rows="2" maxlength="600">${esc(c.guestNote)}</textarea></label>
+  <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">Lưu cấu hình trang</button></div>`;
+  $('g-skin').value = c.skin || ''; $('g-layout').value = c.layout || '';
+}
+async function userSearch() {
+  if (!userCap || !userCap.search) return toast('Chỉ dùng được khi trang chạy trên claude.ai.');
+  sheet(`<h3 style="font-size:22px;margin-bottom:10px">Thêm thành viên theo tài khoản</h3><input class="q" id="us" type="search" placeholder="Gõ tên người cần thêm" style="width:100%"><div class="lst" id="usr" style="margin-top:10px"></div><p class="mute" style="font-size:14px">Chỉ tìm được người đã được chia sẻ trang hoặc cùng tổ chức với bạn.</p>`);
+  const run = async () => {
+    let hits = [];
+    try { const r = await userCap.search($('us').value.trim()); hits = Array.isArray(r) ? r : (r && (r.results || r.users)) || []; } catch {}
+    $('usr').innerHTML = hits.length ? hits.map((h) => `<div class="li"><div><b>${esc(h.name || 'Không rõ tên')}</b>${S.d.roles[h.id] ? `<small>Đang là ${esc(roleName(S.d.roles[h.id].role))}</small>` : ''}</div><select class="q" id="ur-${esc(h.id)}">${ROLES.filter(([k]) => k !== 'guest').map(([k, l]) => `<option value="${k}"${k === 'member' ? ' selected' : ''}>${l}</option>`).join('')}</select><button class="b p s" type="button" data-ua="${esc(h.id)}">Thêm</button></div>`).join('') : '<div class="mute">Không tìm thấy.</div>';
+  };
+  $('us').addEventListener('input', run); $('us').addEventListener('focus', run, { once: true }); $('us').focus(); run();
 }
 
 /* ================= dialogs ================= */
@@ -531,7 +715,7 @@ function personForm(type, ref) {
   const parentId = type === 'child' ? ref : (type === 'edit' && p.parent && !p.spouseOf ? p.parent : null);
   const sp = parentId ? spouses(parentId) : [];
   const title = { root: 'Thêm thủy tổ', child: 'Thêm con của ' + (base && base.name), spouse: `Thêm ${base && base.gender === 'f' ? 'chồng' : 'vợ'} cho ${base && base.name}`, edit: 'Sửa thông tin ' + (p.name || '') }[type];
-  const vals = { ...p, gender: p.gender || (type === 'spouse' ? (base.gender === 'f' ? 'm' : 'f') : 'm'), with: p.with || (sp.length === 1 ? sp[0].id : '') };
+  const vals = { ...p, ...(type === 'edit' ? ct(p) : {}), gender: p.gender || (type === 'spouse' ? (base.gender === 'f' ? 'm' : 'f') : 'm'), with: p.with || (sp.length === 1 ? sp[0].id : '') };
   form(title, [
     { k: 'name', l: 'Họ và tên', w: 1, req: 1 }, { k: 'alias', l: 'Tên khác, tên tự, thụy hiệu' },
     { k: 'gender', l: 'Giới tính', t: 'sel', o: [['m', 'Nam'], ['f', 'Nữ']] },
@@ -548,8 +732,10 @@ function personForm(type, ref) {
     if (!sp.length) delete o.with;
     if (type === 'child') { o.parent = ref; if (!o.order) o.order = String(kids(ref).length + 1); }
     if (type === 'spouse') o.spouseOf = ref;
+    const c = { id: o.id, phone: o.phone || '', place: o.place || '' };
+    delete o.phone; delete o.place;
     S.sel = o.id; S.col.delete(ref);
-    act(() => api.put('people', o)).then(() => reveal(o.id));
+    act(async () => { await api.put('people', o); if (c.phone || c.place || S.d.contacts[o.id]) await api.put('contacts', c); }).then(() => reveal(o.id));
   }, { change: () => { const d = $('f-dead').checked; $('f-died').disabled = !d; $('f-gio').disabled = !d; } });
 }
 async function delPerson(id) {
@@ -576,7 +762,7 @@ function postForm(id, preset) {
   form(id ? 'Sửa tin' : 'Đăng tin mới', [
     { k: 'kind', l: 'Loại tin', t: 'sel', o: POSTK }, { k: 'date', l: 'Ngày diễn ra (nếu có)', t: 'date' },
     { k: 'title', l: 'Tiêu đề', w: 1, req: 1 }, { k: 'place', l: 'Địa điểm', w: 1 }, { k: 'body', l: 'Nội dung', t: 'area', w: 1 },
-    { k: 'pinned', l: 'Ghim lên đầu bảng tin', t: 'chk', hide: !S.can.a }
+    { k: 'pinned', l: 'Ghim lên đầu bảng tin', t: 'chk', hide: !S.can.pin }
   ], p, (v) => {
     const o = id ? { ...p, ...v } : { id: uid(), at: new Date().toISOString(), by: S.uid || '', ...v };
     act(() => api.put('posts', o), id ? 'Đã lưu tin' : 'Đã đăng tin');
@@ -659,14 +845,14 @@ function actSheet(id) {
   <p class="mute" style="margin:0">${esc([dmy(a.start), a.place, a.end ? 'Hạn đóng góp ' + dmy(a.end) : '', (S.d.funds[a.fund] || {}).name].filter(Boolean).join(' · '))}</p>
   ${a.desc ? `<p style="white-space:pre-wrap">${esc(a.desc)}</p>` : ''}
   <p style="margin:12px 0 6px"><b style="font-size:24px">${money(sum.v)}</b> <span class="mute">${a.target ? 'trên mục tiêu ' + money(a.target) + ` (${pct}%)` : ''} · ${sum.n} lượt</span></p>${a.target ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}
-  ${a.status !== 'closed' ? `<h3 style="font-size:18px;margin:18px 0 8px">Nộp tiền cho</h3>${recvBox(a, a.quota, a.rMemo || a.name)}<div class="row" style="margin-top:10px">${S.can.w ? '<button class="b p" type="button" data-pl="' + esc(id) + '">Báo đã đóng góp</button>' : ''}${S.can.a ? `<button class="b" type="button" data-addtx="${esc(id)}">Ghi khoản thu</button><button class="b" type="button" data-ae="${esc(id)}">Sửa hoạt động</button>` : ''}</div>` : S.can.a ? `<div class="row" style="margin-top:10px"><button class="b" type="button" data-ae="${esc(id)}">Sửa hoạt động</button></div>` : ''}
+  ${a.status !== 'closed' ? `<h3 style="font-size:18px;margin:18px 0 8px">Nộp tiền cho</h3>${recvBox(a, a.quota, a.rMemo || a.name)}<div class="row" style="margin-top:10px">${S.can.pledge ? '<button class="b p" type="button" data-pl="' + esc(id) + '">Báo đã đóng góp</button>' : ''}${S.can.a ? `<button class="b" type="button" data-addtx="${esc(id)}">Ghi khoản thu</button><button class="b" type="button" data-ae="${esc(id)}">Sửa hoạt động</button>` : ''}</div>` : S.can.a ? `<div class="row" style="margin-top:10px"><button class="b" type="button" data-ae="${esc(id)}">Sửa hoạt động</button></div>` : ''}
   <h3 style="font-size:18px;margin:20px 0 6px">Danh sách đóng góp</h3>
   <div class="scroll"><table class="stack"><thead><tr><th>Người góp</th><th>Ngày</th><th class="n">Số tiền</th></tr></thead><tbody>${list.map((t) => `<tr><td>${esc(t.who || 'Ẩn danh')}</td><td>${esc(dmy(t.date))}</td><td class="n pos">${money(t.amount)}</td></tr>`).join('') || '<tr><td colspan="3" class="mute">Chưa có khoản nào được ghi sổ.</td></tr>'}</tbody></table></div>
   ${outs.length ? `<h3 style="font-size:18px;margin:20px 0 6px">Đã chi cho hoạt động</h3><div class="scroll"><table class="stack"><thead><tr><th>Nội dung</th><th>Ngày</th><th class="n">Số tiền</th></tr></thead><tbody>${outs.map((t) => `<tr><td>${esc(t.purpose || t.who)}</td><td>${esc(dmy(t.date))}</td><td class="n neg">${money(t.amount)}</td></tr>`).join('')}</tbody></table></div>` : ''}`);
 }
 function fundSheet(id) {
   const f = S.d.funds[id]; if (!f) return; const s = fundSum(id);
-  sheet(`<span class="tag">${esc(lbl(FUNDK, f.kind))}</span><h3 style="font-size:26px;margin:8px 0 4px">${esc(f.name)}</h3><p style="margin:0">Số dư <b>${money(s.b)}</b></p>${f.note ? `<p class="mute" style="white-space:pre-wrap">${esc(f.note)}</p>` : ''}<h3 style="font-size:18px;margin:16px 0 8px">Nộp quỹ cho</h3>${recvBox(f, 0, f.rMemo || f.name)}${S.can.w ? `<div class="row" style="margin-top:10px"><button class="b p" type="button" data-plf="${esc(id)}">Báo đã đóng góp</button></div>` : ''}`);
+  sheet(`<span class="tag">${esc(lbl(FUNDK, f.kind))}</span><h3 style="font-size:26px;margin:8px 0 4px">${esc(f.name)}</h3><p style="margin:0">Số dư <b>${money(s.b)}</b></p>${f.note ? `<p class="mute" style="white-space:pre-wrap">${esc(f.note)}</p>` : ''}<h3 style="font-size:18px;margin:16px 0 8px">Nộp quỹ cho</h3>${recvBox(f, 0, f.rMemo || f.name)}${S.can.pledge ? `<div class="row" style="margin-top:10px"><button class="b p" type="button" data-plf="${esc(id)}">Báo đã đóng góp</button></div>` : ''}`);
 }
 
 /* ================= downloads ================= */
@@ -679,7 +865,7 @@ function icsText() {
   const e = (s) => String(s || '').replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
   const f = (d) => ymd(d).replace(/-/g, ''), now = new Date(), st = `${f(now)}T000000Z`;
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gia pha online//VI', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + e('Gia phả ' + (S.meta.family || 'dòng họ'))];
-  for (const o of occ(today0(), 730)) L.push('BEGIN:VEVENT', `UID:${o.k}-${o.kind}-${o.pid || o.post || o.act || o.rem}@giapha`, 'DTSTAMP:' + st, 'DTSTART;VALUE=DATE:' + f(o.d), 'DTEND;VALUE=DATE:' + f(addD(o.d, 1)), 'SUMMARY:' + e(o.title), 'DESCRIPTION:' + e(o.sub), 'BEGIN:VALARM', 'TRIGGER:-PT15H', 'ACTION:DISPLAY', 'DESCRIPTION:' + e(o.title), 'END:VALARM', 'END:VEVENT');
+  for (const o of occ(today0(), 730)) L.push('BEGIN:VEVENT', `UID:${o.k}-${o.kind}-${o.pid || o.post || o.act || o.rem}@giapha`, 'DTSTAMP:' + st, 'DTSTART;VALUE=DATE:' + f(o.d), 'DTEND;VALUE=DATE:' + f(addD(o.d, 1)), 'SUMMARY:' + e(o.title), 'DESCRIPTION:' + e(o.sub), 'BEGIN:VALARM', (() => { const n = +remCfg().lead || 0; return n >= 0 ? `TRIGGER:-PT${n}H` : `TRIGGER:PT${-n}H`; })(), 'ACTION:DISPLAY', 'DESCRIPTION:' + e(o.title), 'END:VALARM', 'END:VEVENT');
   L.push('END:VCALENDAR');
   return L.join('\r\n');
 }
@@ -778,8 +964,7 @@ for (const id of ['lf', 'lt', 'ly']) $(id).addEventListener('change', drawLedger
 $('lq').addEventListener('input', drawLedger);
 $('csv').addEventListener('click', () => saveFile('so-quy-dong-ho.csv', csvText()));
 
-$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); render(); } });
-$('meSel').addEventListener('change', () => { S.me = $('meSel').value; store.set('gp-me', S.me); if (!$('k1').value) $('k1').value = S.me; drawKin(); });
+$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); render(); } const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
 $('k1').addEventListener('change', drawKin); $('k2').addEventListener('change', drawKin);
 $('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Nguyễn Văn' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], S.meta, (v) => act(() => api.meta(v), 'Đã lưu')));
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify({ meta: S.meta, ...Object.fromEntries(COLS.map((c) => [c, Object.values(S.d[c])])) }, null, 1)); toast('Đã sao chép toàn bộ dữ liệu'); } catch { toast('Trình duyệt không cho sao chép'); } });
@@ -790,14 +975,63 @@ $('imp').addEventListener('change', async () => {
     const plan = Array.isArray(d) ? { people: d } : d;
     await act(async () => {
       for (const c of COLS) {
-        if (!Array.isArray(plan[c]) || (!S.can.a && ['funds', 'acts', 'tx'].includes(c))) continue;
+        if (!Array.isArray(plan[c]) || !S.can.users) continue;
         for (const o of plan[c]) if (o && typeof o.id === 'string' && /^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(o.id)) { await api.put(c, o); n++; }
       }
-      if (plan.meta && S.can.a) await api.meta({ family: String(plan.meta.family || ''), origin: String(plan.meta.origin || ''), intro: String(plan.meta.intro || '') });
+      if (plan.meta && S.can.users) await api.meta({ family: String(plan.meta.family || ''), origin: String(plan.meta.origin || ''), intro: String(plan.meta.intro || '') });
     });
     toast(`Đã nhập ${n} mục`);
   } catch { toast('Tệp không đúng định dạng gia phả'); }
 });
+
+document.addEventListener('submit', (e) => {
+  const f = e.target;
+  if (f.id === 'regF') {
+    e.preventDefault();
+    const name = $('r-name').value.trim(); if (!name) return toast('Vui lòng điền họ tên');
+    const old = myMember() || {};
+    const o = { ...old, id: S.who.uid, name, pid: $('r-pid').value, branch: $('r-branch').value.trim(), phone: $('r-phone').value.trim(), msg: $('r-msg').value.trim(), at: old.at || new Date().toISOString() };
+    document.activeElement.blur();
+    act(() => api.put('members', o), old.name ? 'Đã lưu hồ sơ' : 'Đã gửi đăng ký, chờ trưởng họ duyệt');
+  } else if (f.id === 'pfF') {
+    e.preventDefault(); document.activeElement.blur();
+    act(() => mineApi.put({ id: 'prefs', kind: 'prefs', gio: $('p-gio').value, ev: $('p-ev').checked, act: $('p-act').checked }), 'Đã lưu cách nhắc lịch');
+  } else if (f.id === 'remCfg') {
+    e.preventDefault();
+    const o = { id: 'remind', alertDays: Math.max(0, Math.min(14, +$('c-alertDays').value || 0)), upDays: Math.max(7, Math.min(365, +$('c-upDays').value || 60)), gio: $('c-gio').checked, ev: $('c-ev').checked, act: $('c-act').checked, lead: $('c-lead').value };
+    remDirty = false; act(() => api.put('config', o), 'Đã lưu cấu hình nhắc lịch');
+  } else if (f.id === 'siteCfg') {
+    e.preventDefault();
+    const o = { id: 'site' }; for (const k of Object.keys(DEFSITE)) { const el = $('g-' + k); o[k] = el.type === 'checkbox' ? el.checked : el.value.trim(); }
+    siteDirty = false; act(() => api.put('config', o), 'Đã lưu cấu hình trang');
+  }
+});
+$('remCfg').addEventListener('input', () => (remDirty = true));
+$('siteCfg').addEventListener('input', () => (siteDirty = true));
+$('mx').addEventListener('change', () => (mxDirty = true));
+$('saveRoles').addEventListener('click', () => {
+  const perms = {};
+  for (const [r] of ROLES) { if (r === 'admin') continue; perms[r] = {}; for (const [k] of PERMS) { const el = $(`mx-${r}-${k}`); if (el && !el.disabled) perms[r][k] = el.checked; } }
+  mxDirty = false; act(() => api.put('config', { id: 'roles', perms }), 'Đã lưu phân quyền');
+});
+$('mq').addEventListener('input', drawMembers);
+$('addMem').addEventListener('click', userSearch);
+$('v-them').addEventListener('change', (e) => {
+  const id = e.target.dataset.role;
+  if (id && e.target.value) act(() => api.put('roles', { id, role: e.target.value, at: new Date().toISOString(), by: S.who.uid }), 'Đã đổi vai trò');
+});
+$('v-them').addEventListener('click', async (e) => {
+  let x;
+  if ((x = e.target.closest('[data-mf]'))) { S.mf = x.dataset.mf; drawMembers(); }
+  else if ((x = e.target.closest('[data-ok-m]'))) { const id = x.dataset.okM; act(() => api.put('roles', { id, role: 'member', at: new Date().toISOString(), by: S.who.uid }), 'Đã duyệt thành viên'); }
+  else if ((x = e.target.closest('[data-del-m]'))) { const id = x.dataset.delM; if (await ask(`Xóa ${S.names[id] || (S.d.members[id] || {}).name || 'thành viên này'} khỏi danh sách? Người này trở thành khách.`)) act(async () => { if (S.d.members[id]) await api.del('members', id); if (S.d.roles[id]) await api.del('roles', id); }, 'Đã xóa thành viên'); }
+  else if (e.target.id === 'migC') {
+    const ps = Object.values(P()).filter((p) => p.phone || p.place);
+    act(async () => { for (const p of ps) { const c = { ...(S.d.contacts[p.id] || {}), id: p.id, phone: p.phone || '', place: p.place || '' }; await api.put('contacts', c); const o = { ...p }; delete o.phone; delete o.place; await api.put('people', o); } }, 'Đã chuyển thông tin liên lạc');
+  }
+});
+$('sheet').addEventListener('click', (e) => { const x = e.target.closest('[data-ua]'); if (x) { const id = x.dataset.ua; act(() => api.put('roles', { id, role: $('ur-' + id).value, at: new Date().toISOString(), by: S.who.uid }), 'Đã thêm thành viên').then(() => $('sheet').close()); } });
+$('v-tk').addEventListener('change', (e) => { if (e.target.id === 'pv') { S.preview = e.target.value; render(); } });
 
 function route() { const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
 addEventListener('hashchange', route);
@@ -812,17 +1046,27 @@ route();
     api = cloudApi(db);
     try { userCap = await window.claude.use('user'); } catch {}
     try { dl = await window.claude.use('downloads'); } catch {}
+    const w = { uid: '', owner: false, canW: false, canA: false, out: false };
     if (userCap) {
-      try { S.uid = await userCap.id(); } catch {}
-      try { const w = await userCap.can('data.write'); S.can.w = w !== false; } catch {}
-      try { S.can.a = !!(await userCap.canEdit()); } catch { S.can.a = false; }
-    } else S.can.a = false;
-    mineApi = S.uid ? cloudMine(db, S.uid) : localMine();
-    $('mode').textContent = 'Dữ liệu lưu chung: ai được chia sẻ trang đều xem được. ' + (S.can.a ? 'Bạn là người quản lý, được ghi sổ quỹ.' : S.can.w ? 'Bạn được sửa phả đồ và đăng tin; sổ quỹ do người quản lý ghi.' : 'Bạn đang ở chế độ chỉ xem.');
+      try { w.uid = (await userCap.id()) || ''; } catch {}
+      try { w.owner = !!(await userCap.isOwner()); } catch {}
+      try { w.canW = (await userCap.can('data.write')) !== false; } catch { w.canW = true; }
+      try { w.canA = !!(await userCap.canEdit()); } catch {}
+    }
+    if (w.owner) { w.canW = true; w.canA = true; }
+    S.who = w; S.uid = w.uid;
+    if (w.uid) names([w.uid]);
+    mineApi = w.uid ? cloudMine(db, w.uid) : localMine();
+    $('mode').textContent = 'Dữ liệu lưu chung trên claude.ai. Thông tin liên lạc và danh sách thành viên chỉ người được mời từ mức Contributor trở lên đọc được; sổ quỹ chỉ mức Editor ghi được.';
+  } else if (window.claude) {
+    S.mode = 'out'; S.who = { uid: '', owner: false, canW: false, canA: false, out: true }; S.loaded = true;
+    const no = async () => { throw { code: 'invalid_argument' }; };
+    api = { put: no, del: no, meta: no }; mineApi = { put: no, del: no };
+    $('mode').textContent = 'Chưa đăng nhập: không đọc được dữ liệu dòng họ.';
   } else {
-    S.mode = 'local';
+    S.mode = 'local'; S.who = { uid: 'local', owner: true, canW: true, canA: true, out: false }; S.uid = 'local';
     api = localApi(); mineApi = localMine();
-    $('mode').textContent = 'Chế độ ngoại tuyến: dữ liệu chỉ lưu trên trình duyệt này.';
+    $('mode').textContent = 'Chế độ thử trên máy: dữ liệu chỉ lưu trên trình duyệt này.';
   }
   render();
 })();
