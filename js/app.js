@@ -43,7 +43,7 @@ const SUBS = [['ca', 'Cá nhân'], ['tv', 'Thành viên'], ['vt', 'Vai trò, ph�
 /* ================= state ================= */
 const S = {
   d: Object.fromEntries(COLS.map((c) => [c, {}])), meta: {}, mine: {}, loaded: false,
-  view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: +store.get('gp-z', 1) || 1, fs: +store.get('gp-fs', 1) || 1, focus: null,
+  view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: +store.get('gp-z', 1) || 1, fs: +store.get('gp-fs', 1) || 1, md: store.get('gp-md', ''), focus: null,
   layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: '', tkTab: 'in', sub: 'ca', mf: 'pend', preview: '',
   who: { uid: '', owner: false, canW: false, canA: false, out: false }, role: 'guest', perm: {},
   can: { w: true, a: true }, uid: null, names: {}, pk: 'all', cal: null, calSel: ymd(today0()),
@@ -262,7 +262,7 @@ function draw() {
   computePerms();
   const site = siteCfg();
   document.documentElement.dataset.skin = curSkin();
-  if (S.in && prefs().fs && prefs().fs !== S.fs && !S.fsSynced) { S.fsSynced = 1; S.fs = prefs().fs; store.set('gp-fs', S.fs); applyFs(); }
+  if (S.in && !S.fsSynced && (S.mine.prefs)) { S.fsSynced = 1; const pf = prefs(); if (pf.fs && pf.fs !== S.fs) { S.fs = pf.fs; store.set('gp-fs', S.fs); applyFs(); } if (pf.md != null && pf.md !== S.md) { S.md = pf.md; store.set('gp-md', S.md); applyMd(); } }
   if (!S.layout) S.layout = site.layout || 'v';
   const seeMap = { cay: 'seeTree', tin: 'seeNews', lich: 'seeCal', quy: 'seeFund' };
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
@@ -536,6 +536,7 @@ function personOpts(sel, blank) {
   return `<option value="">${blank}</option>` + ps.map((p) => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.born ? ' (' + esc(p.born) + ')' : ''} · đời ${gen(p)}</option>`).join('');
 }
 function drawMore() {
+  $('mdSeg').innerHTML = MD.map(([v, l]) => `<button type="button" data-md="${v}" class="${S.md === v ? 'on' : ''}">${ICO[v]}<span>${l}</span></button>`).join('');
   $('fsSeg').innerHTML = FS.map(([v, l]) => `<button type="button" data-fs="${v}" class="${S.fs === v ? 'on' : ''}" style="font-size:${Math.round(15 * v)}px">${l}</button>`).join('');
   $('skins').innerHTML = SKINS.map(([k, n, c]) => `<button type="button" data-skin="${k}" class="${curSkin() === k ? 'on' : ''}"><div class="sw" style="background:${c[0]}">${c.slice(1).map((x) => `<u style="background:${x}"></u>`).join('')}</div><span>${n}</span></button>`).join('');
   const ae = document.activeElement;
@@ -1018,6 +1019,23 @@ function setFs(v, say) {
   if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', fs: v }).catch(() => {});
   if (say) toast('Cỡ chữ: ' + (FS.find((x) => x[0] === v) || FS[0])[1]);
 }
+/* chế độ sáng / tối */
+const MD = [['', 'Tự động'], ['light', 'Sáng'], ['dark', 'Tối']];
+const hostTheme = document.documentElement.dataset.theme || '';
+const ICO = { '': '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>', light: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>', dark: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>' };
+function applyMd() {
+  const t = S.md || hostTheme;
+  if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+  const lb = (MD.find((x) => x[0] === S.md) || MD[0])[1];
+  $('mdB').innerHTML = ICO[S.md] || ICO['']; $('mdB').title = 'Chế độ: ' + lb; $('mdB').setAttribute('aria-label', 'Chế độ hiển thị: ' + lb + '. Bấm để đổi');
+}
+function setMd(v, say) {
+  S.md = v; store.set('gp-md', v); applyMd(); render();
+  if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', md: v }).catch(() => {});
+  if (say) toast('Chế độ: ' + (MD.find((x) => x[0] === v) || MD[0])[1]);
+}
+$('mdB').addEventListener('click', () => { const i = MD.findIndex((x) => x[0] === S.md); setMd(MD[(i + 1) % MD.length][0], 1); });
+applyMd();
 $('fsB').addEventListener('click', () => { const i = FS.findIndex((x) => x[0] === S.fs); setFs(FS[(i + 1) % FS.length][0], 1); });
 applyFs();
 vp.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.target.closest('button')) return; dr = { x: e.clientX, y: e.clientY, l: vp.scrollLeft, t: vp.scrollTop }; vp.classList.add('drag'); });
@@ -1069,7 +1087,7 @@ for (const id of ['lf', 'lt', 'ly']) $(id).addEventListener('change', drawLedger
 $('lq').addEventListener('input', drawLedger);
 $('csv').addEventListener('click', () => saveFile('so-quy-dong-ho.csv', csvText()));
 
-$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const fz = e.target.closest('[data-fs]'); if (fz) setFs(+fz.dataset.fs); const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
+$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const fz = e.target.closest('[data-fs]'); if (fz) setFs(+fz.dataset.fs); const mz = e.target.closest('[data-md]'); if (mz) setMd(mz.dataset.md); const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
 $('k1').addEventListener('change', drawKin); $('k2').addEventListener('change', drawKin);
 $('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Phạm Khang' }, { k: 'branch', l: 'Chi, ngành', w: 1, ph: 'vd. Chi II - Ngành 2' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], { ...S.meta, family: fam(), branch: br() }, (v) => act(() => api.meta(v), 'Đã lưu')));
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify({ meta: S.meta, ...Object.fromEntries(COLS.map((c) => [c, Object.values(S.d[c])])) }, null, 1)); toast('Đã sao chép toàn bộ dữ liệu'); } catch { toast('Trình duyệt không cho sao chép'); } });
