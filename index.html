@@ -34,7 +34,7 @@
 *{box-sizing:border-box;min-width:0}
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)}
 html,body{height:100%;margin:0}
-@supports(height:100dvh){body{height:100dvh}}
+body{position:fixed;inset:0;height:auto;width:auto}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow:hidden;display:grid;grid-template:"hd" auto "tabs" auto "al" auto "main" minmax(0,1fr)/minmax(0,1fr)}
 button,input,select,textarea{font:inherit;color:inherit}
 button,summary,label[for]{cursor:pointer}
