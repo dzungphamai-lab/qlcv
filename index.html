@@ -14,7 +14,7 @@
 <script>
 /* iPhone khi mở app đã cài: cửa sổ báo thiếu chiều cao (bằng phần thanh giờ) nên để trống dưới thanh tab; đo theo màn hình thật để phủ kín */
 (function(){var n=navigator,s=n.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
-if(!s||!/iPhone|iPod/.test(n.userAgent))return;
+if(!s||!/iPhone|iPod/.test(n.userAgent))return;document.documentElement.classList.add('ios-app');
 function f(){var p=innerHeight>=innerWidth,H=p?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width),b=document.body;if(!b)return;
 var d=document.documentElement,v=(H>innerHeight&&H-innerHeight<120)?H+'px':'';d.style.height=v;b.style.height=v;}
 addEventListener('DOMContentLoaded',f);addEventListener('resize',f);addEventListener('orientationchange',function(){setTimeout(f,300)});})();
@@ -53,6 +53,9 @@ a{color:var(--sel)}
 /* header */
 #hd{grid-area:hd;position:relative;overflow:hidden;background:var(--hdbg);color:var(--hdi);padding:calc(14px + var(--sat)) calc(max(4vw,16px) + var(--sar)) 14px calc(max(4vw,16px) + var(--sal));display:flex;gap:14px;align-items:center}
 #hd>*{position:relative;z-index:1}
+/* app đã cài trên iPhone: iOS phủ lớp kính mờ lên vùng thanh giờ; để vùng đó và đầu trang cùng một màu trơn cho khỏi nhòe */
+.ios-app #hd{--hdbg:var(--tab);--hdi:#f4d58a;--hds:#f5dcd2;background:var(--tab);border-bottom:1px solid #ffffff24}
+.ios-app #hd .deco,.ios-app #hd::after{display:none}
 #hd::after{content:"";position:absolute;left:0;right:0;top:0;height:var(--sat);background:var(--tab);z-index:2;pointer-events:none}
 #hd .deco{position:absolute;z-index:0;right:0;bottom:0;height:100%;width:min(480px,62%);pointer-events:none}
 .deco .m1{fill:var(--mt1)}.deco .m2{fill:var(--mt2)}.deco .br{stroke:var(--brc);stroke-width:5;fill:none;stroke-linecap:round}.deco .tw{stroke:var(--brc);stroke-width:2.5;fill:none;stroke-linecap:round}
