@@ -21,15 +21,16 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
 const POSTK = [['tb', 'Thông báo'], ['hop', 'Họp họ'], ['le', 'Giỗ tổ, lễ tết'], ['hh', 'Hiếu hỷ'], ['kh', 'Khuyến học']];
 const FUNDK = [['khuyenhoc', 'Khuyến học'], ['huonghoa', 'Hương hỏa'], ['xaydung', 'Xây dựng, tu bổ'], ['hieuhy', 'Hiếu hỷ'], ['khac', 'Khác']];
 const BANKS = [['970436', 'Vietcombank'], ['970415', 'VietinBank'], ['970418', 'BIDV'], ['970405', 'Agribank'], ['970407', 'Techcombank'], ['970422', 'MB Bank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970441', 'VIB'], ['970443', 'SHB'], ['970437', 'HDBank'], ['970448', 'OCB'], ['970426', 'MSB'], ['970440', 'SeABank'], ['970449', 'LPBank'], ['970431', 'Eximbank'], ['970428', 'Nam A Bank'], ['970409', 'Bac A Bank']];
-const SKINS = [['sonmai', 'Sơn mài', ['#7c1d14', '#e9b93f', '#1d7563']], ['ngocbich', 'Ngọc bích', ['#0d5a4a', '#f6c453', '#b4441c']], ['muctau', 'Mực tàu', ['#1c1b1a', '#e0453a', '#f5f4f0']], ['sen', 'Sen hồng', ['#a3305c', '#ffd166', '#2e8b57']], ['lam', 'Lam men', ['#1d4fa0', '#ff8f7a', '#ffffff']]];
+const SKINS = [['tuduong', 'Từ đường', ['#f3efe4', '#8f2316', '#d8261c']], ['sonmai', 'Sơn mài', ['#7c1d14', '#e9b93f', '#1d7563']], ['ngocbich', 'Ngọc bích', ['#0d5a4a', '#f6c453', '#b4441c']], ['muctau', 'Mực tàu', ['#1c1b1a', '#e0453a', '#f5f4f0']], ['sen', 'Sen hồng', ['#a3305c', '#ffd166', '#2e8b57']], ['lam', 'Lam men', ['#1d4fa0', '#ff8f7a', '#ffffff']]];
 const lbl = (arr, k) => (arr.find((x) => x[0] === k) || [, ''])[1];
+const VIEWS = ['home', 'cay', 'tin', 'lich', 'quy', 'them'];
 const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges'];
 
 /* ================= state ================= */
 const S = {
   d: Object.fromEntries(COLS.map((c) => [c, {}])), meta: {}, mine: {}, loaded: false,
   view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: 1, focus: null,
-  layout: store.get('gp-layout', 'v'), skin: store.get('gp-skin', 'sonmai'), me: store.get('gp-me', ''),
+  layout: store.get('gp-layout', 'v'), skin: store.get('gp-skin', 'tuduong'), me: store.get('gp-me', ''),
   can: { w: true, a: true }, uid: null, names: {}, pk: 'all', cal: null, calSel: ymd(today0()),
   alertOff: false, mode: 'local'
 };
@@ -198,15 +199,38 @@ function draw() {
   const t = today0(), L = lun(t);
   $('today').innerHTML = `<b>${L.d}/${L.m} âm lịch</b><span>Năm ${esc(Lunar.canChi(L.y))} · ${WD[t.getDay()]} ${dmy(ymd(t))}</span>`;
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view);
-  for (const v of ['cay', 'tin', 'lich', 'quy', 'them']) $('v-' + v).hidden = v !== S.view;
+  for (const v of VIEWS) $('v-' + v).hidden = v !== S.view;
   for (const e of document.querySelectorAll('.adm')) e.hidden = !S.can.a;
   $('addPost').hidden = !S.can.w; $('addRoot').hidden = !S.can.w;
   const soon = occ(t, 4);
   $('badge').hidden = !soon.length; $('badge').textContent = soon.length;
   const al = $('al');
-  al.hidden = S.alertOff || !soon.length;
+  al.hidden = S.alertOff || !soon.length || S.view === 'home';
   if (!al.hidden) al.innerHTML = `<div><b>Sắp tới:</b> ${soon.slice(0, 3).map((o) => `${esc(o.title)} (${rel(o.d).toLowerCase()})`).join(' · ')}${soon.length > 3 ? ` và ${soon.length - 3} việc khác` : ''}</div><a class="b s" href="#lich">Xem lịch</a><button class="b s" type="button" id="alx" aria-label="Ẩn nhắc">✕</button>`;
-  ({ cay: drawTree, tin: drawNews, lich: drawCal, quy: drawFund, them: drawMore })[S.view]();
+  ({ home: drawHome, cay: drawTree, tin: drawNews, lich: drawCal, quy: drawFund, them: drawMore })[S.view]();
+}
+
+/* ---------- home ---------- */
+const MON = ['Giêng', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười', 'Một', 'Chạp'];
+const WDF = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+function drawHome() {
+  const m = S.meta || {}, t = today0(), L = lun(t), st = stats();
+  $('plq').textContent = m.family ? 'Họ ' + m.family : 'Dòng họ';
+  $('cap').innerHTML = m.origin ? `<b>Quê quán:</b> ${esc(m.origin)}` : 'Nơi con cháu cùng xem phả đồ, nhớ ngày giỗ và theo dõi việc họ.';
+  const up = occ(t, 30), nx = up[0];
+  $('hcal').innerHTML = `<div class="top"><span>Tháng ${t.getMonth() + 1} · ${t.getFullYear()}</span><span>Hôm nay</span></div>
+  <div class="mid"><div class="day">${t.getDate()}</div><div class="wd2">${WDF[t.getDay()]}</div>
+  <div class="lu"><div>Ngày<b>${L.d}</b></div><div>Tháng<b>${MON[L.m - 1]}${L.leap ? ' nhuận' : ''}</b></div><div>Năm<b>${esc(Lunar.canChi(L.y))}</b></div></div></div>
+  <div class="nx">${nx ? `Sắp tới: <b>${esc(nx.title)}</b> · ${rel(nx.d).toLowerCase()}${nx.kind === 'gio' ? ` (${esc(nx.sub.split(' · ')[0].toLowerCase())})` : ''}` : 'Không có ngày giỗ hay việc họ nào trong 30 ngày tới.'}</div>
+  <div class="st3"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>còn sống</span></div></div>`;
+  $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
+  const ps = Object.values(S.d.posts).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at))).slice(0, 5);
+  $('hNews').innerHTML = ps.length ? ps.map((p) => `<a href="#tin"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? '<b style="color:var(--out)">Ghim · </b>' : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : '<div class="mute">Chưa có thông báo nào.</div>';
+  const acts = Object.values(S.d.acts).filter((a) => a.status !== 'closed');
+  const fs = fundSum();
+  $('hFund').innerHTML = (acts.length ? acts.slice(0, 3).map((a) => { const s = actSum(a.id), pc = a.target ? Math.min(100, Math.round(s.v / a.target * 100)) : 0; return `<a href="#quy" data-act="${esc(a.id)}"><span class="t">${esc(a.name)}<small>${money(s.v)}${a.target ? ' / ' + money(a.target) : ''}${a.end ? ' · hạn ' + esc(dmy(a.end)) : ''}</small>${a.target ? `<span class="bar" style="display:block;margin-top:4px;height:8px"><i style="width:${pc}%"></i></span>` : ''}</span></a>`; }).join('') : '<div class="mute">Hiện không có đợt đóng góp nào.</div>') +
+    `<div><span class="t">Tổng số dư các quỹ<small>Thu ${money(fs.i)} · chi ${money(fs.o)}</small></span><b>${money(fs.b)}</b></div>`;
+  $('gh').hidden = !m.intro; $('ghp').textContent = m.intro || '';
 }
 
 /* ---------- tree ---------- */
@@ -775,7 +799,7 @@ $('imp').addEventListener('change', async () => {
   } catch { toast('Tệp không đúng định dạng gia phả'); }
 });
 
-function route() { const h = location.hash.slice(1); S.view = ['cay', 'tin', 'lich', 'quy', 'them'].includes(h) ? h : 'cay'; $('main').scrollTop = 0; render(); }
+function route() { const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
 addEventListener('hashchange', route);
 
 /* ================= boot ================= */

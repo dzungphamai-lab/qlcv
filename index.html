@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi" data-skin="sonmai">
+<html lang="vi" data-skin="tuduong">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gia phả online</title>
-<meta name="claude:search" content="Ứng dụng gia phả trực tuyến cho cả dòng họ: phả đồ dọc, ngang, phả ký và xem theo đời, kèm ảnh, ngày giỗ âm lịch và cách xưng hô. Có bảng tin hoạt động, lịch âm dương với nhắc việc riêng từng người, quỹ khuyến học và hương hỏa với sổ thu chi công khai, bảng vàng công đức và mã QR chuyển khoản cho người nhận tiền. Năm giao diện như sơn mài đỏ vàng, ngọc bích, mực tàu, sen hồng, lam men; dùng tốt trên điện thoại. Còn gọi là family tree, phả hệ, quản lý dòng họ.">
+<meta name="claude:search" content="Ứng dụng gia phả trực tuyến cho cả dòng họ: phả đồ dọc, ngang, phả ký và xem theo đời, kèm ảnh, ngày giỗ âm lịch và cách xưng hô. Có bảng tin hoạt động, lịch âm dương với nhắc việc riêng từng người, quỹ khuyến học và hương hỏa với sổ thu chi công khai, bảng vàng công đức và mã QR chuyển khoản cho người nhận tiền. Trang chủ với tranh từ đường, tờ lịch âm dương và nhắc việc. Sáu giao diện như từ đường, sơn mài đỏ vàng, ngọc bích, mực tàu, sen hồng, lam men; dùng tốt trên điện thoại. Còn gọi là family tree, phả hệ, quản lý dòng họ.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Serif:wght@600;700&display=swap">
@@ -14,7 +14,11 @@
 --bg:light-dark(#ffffff,#170e0c);--ink:light-dark(#22150f,#f4ece6);--mute:light-dark(#6d5a50,#bba99e);--line:light-dark(#e3d4c9,#46332b);--panel:light-dark(#faf5f1,#21150f);
 --m:light-dark(#e8f3ef,#15302a);--mb:light-dark(#9cc9bb,#2f6355);--f:light-dark(#fcf0dc,#3a2c12);--fb:light-dark(#e3c57f,#7a5d22);
 --in:light-dark(#17785f,#5fd0ad);--out:light-dark(#b3261e,#ff8a80)}
+:root{--hdbg:var(--hd);--mt1:#ffffff12;--mt2:#ffffff1c;--blos:#f6c4bb;--brc:#2c1209;--tab:var(--hd)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-skin=tuduong]{--tf:"Noto Serif";--r:10px;--hd:light-dark(#8f2316,#5a160d);--tab:light-dark(#8f2316,#3d0f09);--hdbg:light-dark(linear-gradient(180deg,#fbf1dc 0%,#f3efe4 55%,#e4ecee 100%),linear-gradient(180deg,#1b1a26,#232a33));--hdi:light-dark(#8f2316,#f4d58a);--hds:light-dark(#6b5544,#b9c4cc);--ac:#e2ad2f;--sel:light-dark(#2f6f45,#7fcf98);--mt1:light-dark(#b9d2dd,#2d3b48);--mt2:light-dark(#d6e4e6,#36463f);--blos:#d8261c;--brc:light-dark(#5b3a24,#8a6a50);
+--bg:light-dark(#fffaf0,#16120e);--ink:light-dark(#2b1a10,#f3ead9);--mute:light-dark(#6f5d4c,#b8a993);--line:light-dark(#eadcc2,#42372b);--panel:light-dark(#f8efdc,#201a14);--m:light-dark(#eef5e6,#1b2a1c);--mb:light-dark(#a9c79a,#3f6a3f);--f:light-dark(#fdeedd,#3a2214);--fb:light-dark(#eab48a,#875234)}
+[data-skin=ngocbich]{--blos:#ff9fb0}[data-skin=muctau]{--blos:#e0453a;--brc:#8a8580}[data-skin=sen]{--blos:#ffe3ec}[data-skin=lam]{--blos:#ffb3a6;--brc:#0c2048}
 [data-skin=ngocbich]{--hd:light-dark(#0d5a4a,#083a30);--hds:#cfeee4;--ac:#f6c453;--sel:light-dark(#b4441c,#ff9a6b);--bg:light-dark(#ffffff,#0b1614);--ink:light-dark(#10201c,#e6f3ef);--mute:light-dark(#4f6a63,#9bb8b0);--line:light-dark(#d3e5df,#24403a);--panel:light-dark(#f2f8f6,#11211e);--m:light-dark(#e3f1ff,#142a3d);--mb:light-dark(#9cc2e6,#2c5170);--f:light-dark(#fde9ef,#3a1a24);--fb:light-dark(#efadc2,#7a3a50)}
 [data-skin=muctau]{--tf:"Noto Serif";--r:3px;--hd:light-dark(#1c1b1a,#0d0d0c);--hds:#d9d6d0;--ac:#e0453a;--sel:light-dark(#c0272d,#ff6b63);--bg:light-dark(#f5f4f0,#121211);--ink:light-dark(#151515,#efede8);--mute:light-dark(#5e5b55,#a9a59d);--line:light-dark(#cfcac0,#3a3833);--panel:light-dark(#ebe8e1,#1b1a18);--m:light-dark(#ffffff,#1f1f1d);--mb:light-dark(#2a2a2a,#8a877f);--f:light-dark(#ffffff,#1f1f1d);--fb:light-dark(#c0272d,#ff6b63)}
 [data-skin=sen]{--r:20px;--hd:light-dark(#a3305c,#5c1733);--hds:#ffd9e6;--ac:#ffd166;--sel:light-dark(#2e8b57,#6fd69b);--bg:light-dark(#ffffff,#1a0f14);--ink:light-dark(#2a1520,#f8e9ef);--mute:light-dark(#79586a,#c4a6b4);--line:light-dark(#f0d6e0,#4a2a38);--panel:light-dark(#fff4f8,#24141b);--m:light-dark(#e6f5ec,#15301f);--mb:light-dark(#9ed3b2,#2e6a46);--f:light-dark(#ffe6ef,#3d1626);--fb:light-dark(#f3a3bf,#8a3a5a)}
@@ -29,27 +33,35 @@ h1,h2,h3{font-family:var(--tf),"Be Vietnam Pro",serif;line-height:1.1;margin:0}
 a{color:var(--sel)}
 [hidden]{display:none!important}
 /* header */
-#hd{grid-area:hd;background:var(--hd);color:var(--hdi);padding:14px max(4vw,16px);display:flex;gap:14px;align-items:center;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='2'%3E%3Cpath d='M0 30c8-14 22-14 26-4 3 7-6 11-10 6M36 30c8-14 22-14 26-4 3 7-6 11-10 6M18 12c8-14 22-14 26-4 3 7-6 11-10 6'/%3E%3C/g%3E%3C/svg%3E")}
+#hd{grid-area:hd;position:relative;overflow:hidden;background:var(--hdbg);color:var(--hdi);padding:14px max(4vw,16px);display:flex;gap:14px;align-items:center}
+#hd>*{position:relative;z-index:1}
+#hd .deco{position:absolute;z-index:0;right:0;bottom:0;height:100%;width:min(480px,62%);pointer-events:none}
+.deco .m1{fill:var(--mt1)}.deco .m2{fill:var(--mt2)}.deco .br{stroke:var(--brc);stroke-width:5;fill:none;stroke-linecap:round}.deco .tw{stroke:var(--brc);stroke-width:2.5;fill:none;stroke-linecap:round}
+@media(min-width:761px){#hd .td{margin-right:min(300px,24vw)}}
+#hd .td{padding:4px 10px;border-radius:10px;background:color-mix(in srgb,var(--hd) 55%,transparent)}
+[data-skin=tuduong] #hd .td{background:light-dark(#fffaf0cc,#1b1a26cc)}
+[data-skin=tuduong] #hd .td b{color:var(--hd)}:root[data-theme=dark][data-skin=tuduong] #hd .td b{color:var(--ac)}
+:root:not([data-skin=tuduong]) #hd{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='36'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='2'%3E%3Cpath d='M0 30c8-14 22-14 26-4 3 7-6 11-10 6M36 30c8-14 22-14 26-4 3 7-6 11-10 6M18 12c8-14 22-14 26-4 3 7-6 11-10 6'/%3E%3C/g%3E%3C/svg%3E")}
 #hd svg.em{flex:none;width:46px;height:46px}
 #hd h1{font-size:clamp(22px,3.4vw,34px);font-weight:700}
 #hd p{margin:2px 0 0;color:var(--hds);font-size:14px}
 #hd .td{margin-left:auto;text-align:right;font-size:14px;color:var(--hds)}
 #hd .td b{display:block;color:var(--ac);font-size:16px}
 /* tabs */
-#tabs{grid-area:tabs;display:flex;gap:4px;padding:0 max(4vw,16px);background:var(--hd);border-top:1px solid #ffffff1f}
-#tabs a{display:flex;align-items:center;gap:8px;padding:10px 14px;color:var(--hds);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:48px}
+#tabs{grid-area:tabs;display:flex;gap:4px;padding:0 max(4vw,16px);background:var(--tab);border-top:1px solid #ffffff1f}
+#tabs a{display:flex;align-items:center;gap:8px;padding:10px 14px;color:#f6dccbd9;text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:48px}
 #tabs a.on{color:#fff;border-color:var(--ac)}
 #tabs svg{width:20px;height:20px;flex:none}
 #tabs i{font-style:normal;background:var(--ac);color:#000;border-radius:9px;font-size:13px;padding:0 6px;line-height:18px}
 @media(max-width:760px){
  body{grid-template:"hd" auto "al" auto "main" minmax(0,1fr) "tabs" auto/minmax(0,1fr)}
- #hd{padding:10px 16px;gap:10px}#hd svg.em{width:34px;height:34px}#hd .td span{display:none}#hd .td b{font-size:14px;white-space:nowrap}
+ #hd{padding:10px 16px;gap:10px}#hd .td{display:none}#hd .deco{width:70%;opacity:.85}#hd svg.em{width:34px;height:34px}#hd .td span{display:none}#hd .td b{font-size:14px;white-space:nowrap}
  #hd>div:nth-child(2){overflow:hidden}#hd h1{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hd p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
  #al{font-size:14px;padding:6px 12px 6px 16px}#al .b.s:not(#alx){display:none}#al div{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  #tb{padding:8px 12px;gap:6px}#tb input{flex:1 1 140px}#tb .seg button{padding:6px 10px}#addRoot span{display:none}
  .stats div b{font-size:clamp(17px,5vw,22px)}.big{font-size:32px}#tb .seg button{padding:6px 8px}#zr{display:none}
- #tabs{padding:0 0 env(safe-area-inset-bottom,0);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border-top:0;box-shadow:0 -2px 12px #0003}
- #tabs a{flex-direction:column;gap:2px;padding:8px 2px 6px;font-size:13px;border-bottom:0;border-top:3px solid transparent;justify-content:center;position:relative}
+ #tabs{padding:0 0 env(safe-area-inset-bottom,0);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;border-top:0;box-shadow:0 -2px 12px #0003}
+ #tabs a{flex-direction:column;gap:2px;padding:8px 0 6px;font-size:13px;letter-spacing:-.2px;white-space:nowrap;border-bottom:0;border-top:3px solid transparent;justify-content:center;position:relative}
  #tabs a.on{border-top-color:var(--ac)}
  #tabs i{position:absolute;top:4px;left:calc(50% + 6px)}
 }
@@ -227,6 +239,56 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .li div{flex:1}.li small{display:block;color:var(--mute);font-size:14px}
 .li .when{flex:none;font-size:14px;font-weight:600;color:var(--sel);text-align:right}
 .li.done{opacity:.55}.li.done b{text-decoration:line-through}
+/* ornaments */
+.h2 h2::before{content:"";display:inline-block;width:38px;height:20px;margin-right:10px;vertical-align:-2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23c8962a' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 19h34c4 0 7-3 6-7-1-3-4-4-7-3 0-5-5-8-10-6-3-4-10-3-11 2-4-1-8 2-7 6-3 0-6 2-5 5'/%3E%3Cpath d='M17 13c0-3 4-3 4 0s-5 3-6-1M30 11c1-2 4-1 3 1'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain}
+.band{position:relative;padding-bottom:150px}
+.band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:110px;pointer-events:none;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 110' preserveAspectRatio='none'%3E%3Cpath d='M0 110L90 70Q140 40 190 66L270 34Q320 12 370 46L450 58 540 26Q600 6 650 40L740 62 830 30Q890 12 940 44L1030 60 1110 36Q1160 24 1200 44V110Z' fill='%23b9d2dd' fill-opacity='.6'/%3E%3Cpath d='M0 110Q150 70 300 88T600 84T900 90T1200 80V110Z' fill='%23a9c79a' fill-opacity='.45'/%3E%3C/svg%3E") bottom/100% 100% no-repeat}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) :is(.cal .day,.gen h3,.tiles svg,.scrl h3,#hd .td b){color:var(--ac)}}
+/* home */
+.hm{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media(max-width:820px){.hm{grid-template-columns:minmax(0,1fr)}}
+.pic{position:relative;margin:0;border-radius:var(--r);overflow:hidden;min-height:320px;background:var(--panel);box-shadow:0 10px 30px #5a2a1022;border:6px solid light-dark(#fff,#2a2219);outline:1px solid var(--line)}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:55% 45%}
+.plq{position:absolute;left:16px;top:16px;background:linear-gradient(#a52a19,#7a1a0f);color:#f8dc8a;border:3px solid #d9a82e;border-radius:6px;padding:8px 18px;text-align:center;box-shadow:0 6px 16px #0005;max-width:calc(100% - 32px)}
+.plq small{display:block;font-size:13px;letter-spacing:.5px;color:#f3d9a0}
+.plq b{display:block;font:700 clamp(22px,3vw,32px)/1.1 "Noto Serif",serif}
+.pic .cap{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 14px;background:linear-gradient(transparent,#1f0f08cc);color:#fff;font-size:15px}
+.pic .cap b{color:#f8dc8a}
+.cal{display:flex;flex-direction:column;border-radius:var(--r);overflow:hidden;background:var(--bg);border:1px solid var(--line);box-shadow:0 10px 30px #5a2a1018}
+.cal .top{background:var(--hd);color:#fff;padding:10px 16px;display:flex;justify-content:space-between;font-weight:600}
+.cal .mid{text-align:center;padding:10px 16px 4px}
+.cal .day{font:700 clamp(64px,9vw,96px)/1 "Noto Serif",serif;color:var(--hd)}
+:root[data-theme=dark] .cal .day{color:var(--ac)}
+.cal .wd2{font-size:18px;font-weight:600}
+.cal .lu{display:flex;justify-content:center;gap:16px;margin-top:8px;padding:8px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);font-size:15px}
+.cal .lu b{display:block;font-size:24px;color:var(--sel)}
+.cal .nx{padding:12px 16px;font-size:15px;flex:1}
+.cal .nx b{color:var(--out)}
+.cal .st3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.cal .st3 div{text-align:center;padding:10px 4px}.cal .st3 div+div{border-left:1px solid var(--line)}
+.cal .st3 b{display:block;font-size:22px}.cal .st3 span{font-size:13px;color:var(--mute)}
+.c3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+@media(max-width:1000px){.c3{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:16px;position:relative;overflow:hidden}
+.box h3{font-size:20px;display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.box h3 svg{width:28px;height:28px;flex:none}
+.box .more{display:inline-block;margin-top:10px;font-weight:600}
+.box .bl{position:absolute;right:-6px;top:-6px;width:86px;height:70px;opacity:.9;pointer-events:none}
+.mini{display:grid;gap:2px}
+.mini a,.mini div{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px dashed var(--line);color:var(--ink);text-decoration:none}
+.mini .w{flex:none;width:74px;font-size:14px;font-weight:600;color:var(--sel)}
+.mini .t{flex:1}.mini .t small{display:block;color:var(--mute);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:22px}
+@media(max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tiles a{display:flex;align-items:center;gap:10px;padding:14px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;min-height:64px}
+.tiles svg{width:30px;height:30px;flex:none;color:var(--hd)}
+:root[data-theme=dark] .tiles svg{color:var(--ac)}
+.scrl{margin:26px auto 0;max-width:860px;position:relative;padding:22px 44px;background:light-dark(#fff6e2,#241d14);border-top:2px solid #c8962a;border-bottom:2px solid #c8962a;text-align:center}
+.scrl::before,.scrl::after{content:"";position:absolute;top:-8px;bottom:-8px;width:20px;border-radius:10px;background:linear-gradient(90deg,#7a1a0f,#b33a22,#7a1a0f)}
+.scrl::before{left:-4px}.scrl::after{right:-4px}
+.scrl h3{font-size:22px;color:var(--hd);margin-bottom:6px}
+:root[data-theme=dark] .scrl h3{color:var(--ac)}
+.scrl p{margin:0;white-space:pre-wrap;font-family:"Noto Serif",serif;font-size:17px}
 /* finance */
 .big{font-size:clamp(34px,5vw,52px);font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
 .fund h3{font-size:19px}
@@ -277,12 +339,21 @@ dialog .hint{grid-column:1/-1;margin:-4px 0 0;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="fl" viewBox="-12 -12 24 24"><g fill="var(--blos)"><circle cy="-6" r="5.4"/><circle cx="5.7" cy="-1.9" r="5.4"/><circle cx="3.5" cy="4.9" r="5.4"/><circle cx="-3.5" cy="4.9" r="5.4"/><circle cx="-5.7" cy="-1.9" r="5.4"/></g><g stroke="#8a1208" stroke-width=".8" stroke-linecap="round"><path d="M0 0V-4M0 0l3.6-1.2M0 0l2.2 3.2M0 0l-2.2 3.2M0 0l-3.6-1.2"/></g><circle r="1.8" fill="#ffd23f"/></symbol>
+<symbol id="bud" viewBox="-6 -6 12 12"><circle r="4.2" fill="var(--blos)"/></symbol>
+<symbol id="branch" viewBox="0 0 440 110"><path class="br" d="M440 6C400 12 372 26 340 24 318 23 300 30 282 42"/><path class="tw" d="M372 20C368 34 360 44 350 50M318 24C313 14 306 9 296 7M406 10C405 26 398 36 390 44M300 34C292 44 290 54 292 64"/>
+<use href="#fl" x="330" y="10" width="26" height="26"/><use href="#fl" x="358" y="20" width="22" height="22"/><use href="#fl" x="340" y="40" width="20" height="20"/><use href="#fl" x="284" y="-4" width="22" height="22"/><use href="#fl" x="296" y="20" width="24" height="24"/><use href="#fl" x="392" y="0" width="22" height="22"/><use href="#fl" x="380" y="32" width="20" height="20"/><use href="#fl" x="280" y="52" width="20" height="20"/><use href="#fl" x="412" y="14" width="18" height="18"/>
+<use href="#bud" x="268" y="34" width="9" height="9"/><use href="#bud" x="352" y="54" width="8" height="8"/><use href="#bud" x="392" y="46" width="8" height="8"/><use href="#bud" x="288" y="66" width="8" height="8"/><use href="#bud" x="420" y="30" width="8" height="8"/></symbol>
+</defs></svg>
 <header id="hd">
+  <svg class="deco" viewBox="0 0 440 110" preserveAspectRatio="xMaxYMax slice" aria-hidden="true"><path class="m1" d="M0 110L50 84Q80 66 108 80L150 56Q178 40 206 62L248 46Q290 30 320 58L370 66 440 52V110Z"/><path class="m2" d="M30 110Q90 84 140 94T250 88T350 92T440 84V110Z"/><use href="#branch" width="440" height="110"/></svg>
   <svg class="em" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="none" stroke="var(--ac)" stroke-width="2.5"/><path d="M24 38V22M24 28l-7-6M24 25l7-6" stroke="var(--ac)" stroke-width="2.5" stroke-linecap="round" fill="none"/><circle cx="24" cy="17" r="5" fill="var(--ac)"/><circle cx="15" cy="20" r="4" fill="var(--ac)"/><circle cx="33" cy="18" r="4" fill="var(--ac)"/><path d="M14 38h20" stroke="var(--ac)" stroke-width="2.5" stroke-linecap="round"/></svg>
   <div><h1 id="ttl">Gia phả dòng họ</h1><p id="sub">Gia phả online</p></div>
   <div class="td" id="today"></div>
 </header>
 <nav id="tabs" aria-label="Mục chính">
+  <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10l10-6 10 6M4 9c2 1 3 0 3 0M20 9c-2 1-3 0-3 0M6 10v10h12V10M10 20v-5h4v5"/></svg>Trang chủ</a>
   <a href="#cay" data-v="cay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v4M5 16v-3h14v3"/></svg>Phả đồ</a>
   <a href="#tin" data-v="tin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4h3l7 5V5L7 10H4zM18 9a4 4 0 010 6"/></svg>Bảng tin</a>
   <a href="#lich" data-v="lich"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Lịch<i id="badge" hidden></i></a>
@@ -291,6 +362,25 @@ dialog .hint{grid-column:1/-1;margin:-4px 0 0;font-size:14px;color:var(--mute)}
 </nav>
 <div id="al" hidden></div>
 <main id="main">
+  <section class="view band" id="v-home" hidden>
+    <div class="hm">
+      <figure class="pic"><img src="img/tu-duong.webp" alt="Tranh từ đường bên hồ, cây mai và núi xa"><figcaption class="plq"><small>Từ đường</small><b id="plq">Dòng họ</b></figcaption><div class="cap" id="cap"></div></figure>
+      <div class="cal" id="hcal"></div>
+    </div>
+    <div class="c3">
+      <div class="box"><svg class="bl" viewBox="260 -6 180 80" aria-hidden="true"><use href="#branch" x="0" y="0" width="440" height="110"/></svg><h3><svg viewBox="0 0 24 24" fill="none" stroke="var(--out)" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/></svg>Nhắc lịch</h3><div class="mini" id="hRem"></div><a class="more" href="#lich">Xem lịch và ghi nhớ</a></div>
+      <div class="box"><h3><svg viewBox="0 0 24 24" fill="none" stroke="var(--sel)" stroke-width="2" stroke-linecap="round"><path d="M4 10v4h3l7 5V5L7 10H4zM18 9a4 4 0 010 6"/></svg>Thông báo</h3><div class="mini" id="hNews"></div><a class="more" href="#tin">Xem bảng tin</a></div>
+      <div class="box"><h3><svg viewBox="0 0 24 24" fill="none" stroke="#c8962a" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Đóng góp</h3><div class="mini" id="hFund"></div><a class="more" href="#quy">Xem quỹ họ</a></div>
+    </div>
+    <div class="tiles">
+      <a href="#cay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v4M5 16v-3h14v3"/></svg>Xem phả đồ</a>
+      <a href="#them" id="tMe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Tra cách xưng hô</a>
+      <a href="#lich"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 8a6 6 0 0112 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 004 0"/></svg>Thêm ghi nhớ</a>
+      <a href="#quy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>Quét QR đóng góp</a>
+    </div>
+    <div class="scrl" id="gh" hidden><h3>Lời dòng họ</h3><p id="ghp"></p></div>
+  </section>
+
   <section class="view" id="v-cay">
     <div id="tb">
       <input class="q" id="q" type="search" placeholder="Tìm theo tên…" aria-label="Tìm theo tên" autocomplete="off">
