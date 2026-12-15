@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gia phả online</title>
+<meta name="claude:search" content="Ứng dụng gia phả trực tuyến: vẽ cây phả hệ dòng họ từ thủy tổ xuống các đời con cháu, kèm vợ chồng, năm sinh, năm mất, ngày giỗ và nơi an táng. Người dùng thêm, sửa, xóa thành viên, tìm kiếm theo tên, thu gọn từng chi và phóng to thu nhỏ cây. Giao diện nền trắng với dải tiêu đề đỏ sơn mài và điểm nhấn vàng. Còn gọi là family tree, phả đồ, sơ đồ dòng họ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#170e0c);--ink:light-dark(#22150f,#f4ece6);--mute:light-dark(#6d5a50,#b9a79c);
+--red:light-dark(#7c1d14,#4a0f0a);--gold:#e0b13a;--jade:light-dark(#1d7563,#4fc3a6);
+--line:light-dark(#c9b6a8,#5a4238);--panel:light-dark(#faf6f2,#211512);
+--m:light-dark(#e8f3ef,#15302a);--mb:light-dark(#9cc9bb,#2f6355);
+--f:light-dark(#fbf1dc,#3a2c12);--fb:light-dark(#e3c57f,#7a5d22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--red);color:#fff;padding:18px max(4vw,16px) 16px;display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+header h1{margin:0;font-size:clamp(28px,4.5vw,44px);line-height:1.05;font-weight:700}
+header p{margin:6px 0 0;color:#f3d9cf;font-size:15px}
+#editMeta{background:none;border:0;color:var(--gold);padding:0;font-size:15px;text-decoration:underline;min-height:0;margin-left:6px}
+.st{display:flex;gap:22px;flex-wrap:wrap}
+.st div{display:flex;flex-direction:column}
+.st b{font-size:28px;line-height:1.1;color:var(--gold)}
+.st span{font-size:13px;color:#f3d9cf}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
+nav input{flex:1 1 200px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.b{min-height:44px;min-width:44px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.b.p{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.b.d{color:#b3261e;border-color:#e0a39d}
+.g{display:flex;gap:4px}
+#hits{font-size:14px;color:var(--mute)}
+main{display:flex;min-height:0;position:relative}
+#vp{flex:1;overflow:auto;padding:28px 16px 60px;cursor:grab}
+#vp.drag{cursor:grabbing;user-select:none}
+.tree{width:max-content;min-width:100%;margin:0 auto}
+.tree ul{padding:24px 0 0;margin:0;position:relative;display:flex;justify-content:center}
+.tree>ul{padding-top:0}
+.tree li{list-style:none;position:relative;padding:24px 6px 0;display:flex;flex-direction:column;align-items:center}
+.tree>ul>li{padding-top:0}
+.tree li::before,.tree li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:24px;border-top:2px solid var(--line)}
+.tree li::after{right:auto;left:50%;border-left:2px solid var(--line)}
+.tree li:only-child::before,.tree li:only-child::after,.tree>ul>li::before,.tree>ul>li::after{display:none}
+.tree li:only-child{padding-top:0}
+.tree li:first-child::before,.tree li:last-child::after{border:0}
+.tree li:last-child::before{border-right:2px solid var(--line);border-radius:0 8px 0 0}
+.tree li:first-child::after{border-radius:8px 0 0 0}
+.tree ul ul::before{content:"";position:absolute;top:0;left:50%;height:24px;border-left:2px solid var(--line)}
+.cp{display:flex;align-items:center;gap:0}
+.cp .lk{width:14px;border-top:2px dashed var(--gold)}
+.nd{display:flex;flex-direction:column;align-items:center;min-width:120px;max-width:170px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--mb);background:var(--m);text-align:center;line-height:1.25}
+.nd.f{background:var(--f);border-color:var(--fb)}
+.nd b{font-size:15px;font-weight:600}
+.nd span{font-size:13px;color:var(--mute);margin-top:2px}
+.nd.x b::after{content:" †";color:var(--mute);font-weight:400}
+.nd.sp{opacity:.92}
+.nd.on{outline:3px solid var(--jade);outline-offset:2px}
+.nd.hit{box-shadow:0 0 0 4px var(--gold)}
+.tg{margin-top:4px;min-height:28px;min-width:28px;padding:0 8px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-size:13px;color:var(--mute);position:relative;z-index:1}
+.tg+ul{padding-top:20px}.tg+ul::before{height:20px!important}
+.tg+ul>li:only-child{padding-top:0}
+#empty{margin:6vh auto 0;max-width:520px;text-align:center;padding:0 16px}
+#empty h2{font-size:clamp(26px,3.5vw,36px);line-height:1.1;margin:16px 0 8px}
+#empty p{color:var(--mute);margin:0 0 20px}
+#empty svg{width:min(260px,70%);height:auto}
+aside{width:340px;flex:none;border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:20px}
+aside[hidden]{display:none}
+aside h2{margin:0;font-size:26px;line-height:1.15}
+aside .al{color:var(--mute);margin:2px 0 12px}
+aside dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 16px;font-size:15px}
+aside dt{color:var(--mute)}aside dd{margin:0}
+aside .ac{display:flex;flex-wrap:wrap;gap:8px}
+aside .x{float:right}
+aside .note{white-space:pre-wrap;font-size:15px;margin:0 0 16px}
+aside a{color:var(--jade);cursor:pointer}
+@media(max-width:800px){aside{position:absolute;inset:auto 0 0 0;width:auto;max-height:62%;border-left:0;border-top:2px solid var(--red);box-shadow:0 -8px 24px #0003;border-radius:14px 14px 0 0}}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#1a0806aa}
+dialog form{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+dialog h3{grid-column:1/-1;margin:0;font-size:22px}
+dialog label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+dialog label.w{grid-column:1/-1}
+dialog label.c{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:16px}
+dialog input:not([type=checkbox]),dialog select,dialog textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;color:var(--ink)}
+dialog input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+dialog .ft{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
+dialog .msg{grid-column:1/-1;margin:0}
+@media(max-width:480px){dialog form{grid-template-columns:minmax(0,1fr)}}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 24px)}
+#toast[hidden]{display:none}
+#toast button{background:none;border:0;color:var(--gold);font-weight:600;min-height:40px;padding:0 10px}
+details.mn{position:relative}
+details.mn summary{list-style:none;display:flex;align-items:center}
+details.mn summary::-webkit-details-marker{display:none}
+details.mn div{position:absolute;right:0;top:calc(100% + 6px);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px;z-index:5;width:230px;box-shadow:0 8px 24px #0002}
+#mode{font-size:13px;color:var(--mute);width:100%;margin:0}
+@media(prefers-reduced-motion:no-preference){.nd{transition:box-shadow .2s}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="ttl">Gia phả dòng họ</h1>
+    <p><span id="sub">Chưa ghi quê quán</span><button id="editMeta" type="button">Sửa thông tin</button></p>
+  </div>
+  <div class="st" id="st"></div>
+</header>
+<nav>
+  <input id="q" type="search" placeholder="Tìm theo tên…" aria-label="Tìm theo tên" autocomplete="off">
+  <span id="hits"></span>
+  <div class="g">
+    <button class="b" id="zo" type="button" aria-label="Thu nhỏ">−</button>
+    <button class="b" id="zr" type="button" aria-label="Cỡ gốc">100%</button>
+    <button class="b" id="zi" type="button" aria-label="Phóng to">+</button>
+  </div>
+  <button class="b" id="addRoot" type="button">Thêm thủy tổ</button>
+  <details class="mn"><summary class="b">Dữ liệu</summary><div>
+    <button class="b" id="copy" type="button">Sao chép dữ liệu (JSON)</button>
+    <label class="b" for="imp">Nhập từ tệp JSON…</label>
+    <input id="imp" type="file" accept=".json,application/json" hidden>
+    <p id="mode">Đang kết nối…</p>
+  </div></details>
+</nav>
+<main>
+  <div id="vp">
+    <div class="tree" id="tree"></div>
+    <div id="empty" hidden>
+      <svg viewBox="0 0 260 200" aria-hidden="true">
+        <ellipse cx="130" cy="186" rx="110" ry="10" fill="var(--line)" opacity=".5"/>
+        <path d="M120 186c4-40 2-70-6-100h32c-8 30-10 60-6 100z" fill="#7a4b2a"/>
+        <path d="M130 186c1-40 0-70-4-100h20c-6 30-8 60-6 100z" fill="#5c3720"/>
+        <circle cx="130" cy="70" r="58" fill="#1d7563"/>
+        <circle cx="78" cy="92" r="40" fill="#25856f"/>
+        <circle cx="184" cy="92" r="40" fill="#176353"/>
+        <circle cx="112" cy="50" r="30" fill="#2f9a80" opacity=".8"/>
+        <g fill="#e0b13a"><circle cx="96" cy="74" r="7"/><circle cx="150" cy="52" r="7"/><circle cx="176" cy="96" r="7"/><circle cx="72" cy="104" r="7"/><circle cx="128" cy="96" r="7"/></g>
+      </svg>
+      <h2>Bắt đầu cây gia phả</h2>
+      <p>Thêm vị thủy tổ — người đứng đầu dòng họ. Sau đó chọn từng người để thêm vợ chồng và con cháu, đời này nối đời kia.</p>
+      <button class="b p" id="addRoot2" type="button">Thêm thủy tổ</button>
+    </div>
+  </div>
+  <aside id="pn" hidden></aside>
+</main>
+
+<dialog id="dlg"><form id="fm" method="dialog">
+  <h3 id="fh">Thêm người</h3>
+  <label class="w">Họ và tên<input id="f-name" required maxlength="80"></label>
+  <label>Tên khác / tên tự<input id="f-alias" maxlength="80"></label>
+  <label>Giới tính<select id="f-gender"><option value="m">Nam</option><option value="f">Nữ</option></select></label>
+  <label>Năm sinh<input id="f-born" inputmode="numeric" maxlength="20" placeholder="vd. 1935"></label>
+  <label>Con thứ<input id="f-order" type="number" min="1" max="30" placeholder="1"></label>
+  <label class="c w"><input id="f-dead" type="checkbox"> Đã mất</label>
+  <label>Năm mất<input id="f-died" maxlength="20" placeholder="vd. 2001"></label>
+  <label>Ngày giỗ (âm lịch)<input id="f-gio" maxlength="40" placeholder="vd. 12/3"></label>
+  <label class="w">Nơi an táng<input id="f-burial" maxlength="120"></label>
+  <label class="w" id="l-with">Con của (mẹ/cha)<select id="f-with"></select></label>
+  <label class="w">Ghi chú, tiểu sử<textarea id="f-note" rows="3" maxlength="2000"></textarea></label>
+  <div class="ft"><button class="b" type="button" id="fc">Hủy</button><button class="b p" type="submit">Lưu</button></div>
+</form></dialog>
+
+<dialog id="mdlg"><form id="mf" method="dialog">
+  <h3>Thông tin dòng họ</h3>
+  <label class="w">Tên dòng họ<input id="m-fam" maxlength="60" placeholder="vd. Họ Nguyễn Văn"></label>
+  <label class="w">Quê quán, nhà thờ họ<input id="m-org" maxlength="120"></label>
+  <div class="ft"><button class="b" type="button" id="mc">Hủy</button><button class="b p" type="submit">Lưu</button></div>
+</form></dialog>
+
+<dialog id="cf"><form method="dialog">
+  <h3>Xóa khỏi gia phả?</h3>
+  <p class="msg" id="cft"></p>
+  <div class="ft"><button class="b" value="no">Hủy</button><button class="b d" value="yes">Xóa</button></div>
+</form></dialog>
+
+<div id="toast" hidden><span id="tt"></span><button id="tu" type="button">Hoàn tác</button></div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const S={P:{},meta:{},sel:null,col:new Set(),q:'',hits:[],hi:-1,z:1,loaded:false};
+let store=null,undo=null,centered=false;
+
+/* ---------- storage ---------- */
+const LK='giapha-v1';
+const local={
+  load(){try{const d=JSON.parse(localStorage.getItem(LK)||'{}');S.P=d.P||{};S.meta=d.meta||{}}catch{}S.loaded=true;render()},
+  persist(){try{localStorage.setItem(LK,JSON.stringify({P:S.P,meta:S.meta}))}catch{}},
+  async save(p){S.P[p.id]=p;this.persist();render()},
+  async del(id){delete S.P[id];this.persist();render()},
+  async meta(m){S.meta=m;this.persist();render()}
+};
+function cloud(db){
+  return{
+    start(){
+      const t=setTimeout(()=>{if(!S.loaded){$('mode').textContent='Không tải được dữ liệu. Kiểm tra kết nối rồi mở lại trang.';render()}},10000);
+      db.collection('people').onSnapshot(s=>{
+        clearTimeout(t);const P={};
+        for(const d of s.docs){const v=d.data();if(v&&v.name)P[d.id]={...v,id:d.id}}
+        S.P=P;if(!(s.metadata&&s.metadata.fromCache&&!s.docs.length))S.loaded=true;render()
+      },e=>{clearTimeout(t);$('mode').textContent='Lỗi tải dữ liệu: '+(e&&e.message||e)});
+      db.doc('meta/info').onSnapshot(s=>{S.meta=s.exists?{...s.data()}:{};render()},()=>{});
+    },
+    save:p=>db.doc('people/'+p.id).set(p),
+    del:id=>db.doc('people/'+id).delete(),
+    meta:m=>db.doc('meta/info').set(m)
+  }
+}
+async function act(fn){try{await fn()}catch(e){toast('Không lưu được: '+(e&&e.message||'bạn có thể chỉ có quyền xem'),false)}}
+
+/* ---------- model ---------- */
+const kids=id=>Object.values(S.P).filter(p=>p.parent===id&&!p.spouseOf).sort((a,b)=>(+a.order||99)-(+b.order||99)||String(a.born||'').localeCompare(String(b.born||''))||a.name.localeCompare(b.name,'vi'));
+const spouses=id=>Object.values(S.P).filter(p=>p.spouseOf===id).sort((a,b)=>(+a.order||99)-(+b.order||99));
+const roots=()=>Object.values(S.P).filter(p=>!p.spouseOf&&(!p.parent||!S.P[p.parent])).sort((a,b)=>String(a.born||'').localeCompare(String(b.born||'')));
+function gen(p){let g=1,c=p.spouseOf?S.P[p.spouseOf]:p,n=0;while(c&&c.parent&&S.P[c.parent]&&n++<200){g++;c=S.P[c.parent]}return g}
+const desc=id=>kids(id).reduce((n,k)=>n+1+desc(k.id),0);
+const years=p=>{const b=p.born||'?',d=p.dead?(p.died||'?'):'';return p.dead?`${b} – ${d}`:(p.born?'Sinh '+p.born:'')};
+
+/* ---------- render ---------- */
+function card(p,sp){
+  const cls=['nd',p.gender==='f'?'f':'',p.dead?'x':'',sp?'sp':'',S.sel===p.id?'on':'',S.hits.includes(p.id)?'hit':''].join(' ');
+  return `<button type="button" class="${cls}" data-id="${esc(p.id)}" id="n-${esc(p.id)}"><b>${esc(p.name)}</b><span>${esc(years(p)||(sp?(p.gender==='f'?'Vợ':'Chồng'):'Đời '+gen(p)))}</span></button>`
+}
+function node(p){
+  const sp=spouses(p.id),ks=kids(p.id),c=S.col.has(p.id);
+  return `<li><div class="cp">${card(p)}${sp.map(s=>'<i class="lk"></i>'+card(s,1)).join('')}</div>`+
+    (ks.length?`<button type="button" class="tg" data-t="${esc(p.id)}" aria-label="${c?'Mở':'Thu gọn'} nhánh">${c?'+'+desc(p.id):'−'}</button>`:'')+
+    (ks.length&&!c?`<ul>${ks.map(node).join('')}</ul>`:'')+'</li>'
+}
+function render(){
+  const all=Object.values(S.P),m=S.meta||{};
+  $('ttl').textContent='Gia phả '+(m.family||'dòng họ');
+  $('sub').textContent=m.origin||'Chưa ghi quê quán, nhà thờ họ';
+  const blood=all.filter(p=>!p.spouseOf),G=all.reduce((x,p)=>Math.max(x,gen(p)),0);
+  $('st').innerHTML=[[all.length,'thành viên'],[G,'đời'],[blood.filter(p=>p.gender!=='f').length,'nam huyết thống'],[all.filter(p=>!p.dead).length,'còn sống']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  const rs=roots();
+  $('empty').hidden=!(S.loaded&&!rs.length);
+  $('tree').innerHTML=rs.length?`<ul>${rs.map(node).join('')}</ul>`:(S.loaded?'':'<p style="text-align:center;color:var(--mute)">Đang tải gia phả…</p>');
+  $('tree').style.zoom=S.z;$('zr').textContent=Math.round(S.z*100)+'%';
+  $('hits').textContent=S.q?(S.hits.length?`${S.hi+1>0?S.hi+1+'/':''}${S.hits.length} kết quả`:'Không thấy'):'';
+  panel();
+  if(rs.length&&!centered){centered=true;const v=$('vp');v.scrollLeft=(v.scrollWidth-v.clientWidth)/2}
+}
+function panel(){
+  const pn=$('pn'),p=S.P[S.sel];
+  if(!p){pn.hidden=true;return}
+  pn.hidden=false;
+  const par=S.P[p.parent],sp=S.P[p.spouseOf],w=S.P[p.with],ks=p.spouseOf?kids(p.spouseOf).filter(k=>k.with===p.id):kids(p.id),ss=spouses(p.id);
+  const lk=q=>`<a data-go="${esc(q.id)}">${esc(q.name)}</a>`;
+  const rows=[
+    ['Đời',p.spouseOf?`dâu/rể đời ${gen(p)}`:'thứ '+gen(p)],
+    ['Giới tính',p.gender==='f'?'Nữ':'Nam'],
+    ['Năm sinh',p.born],['Năm mất',p.dead?(p.died||'Không rõ'):''],['Ngày giỗ',p.gio],['An táng',p.burial],
+    ['Con thứ',p.order],
+    ['Cha/mẹ',par?lk(par)+(w?' và '+lk(w):''):''],
+    [p.gender==='f'?'Chồng':'Vợ',sp?lk(sp):ss.map(lk).join(', ')],
+    ['Con',ks.map(lk).join(', ')]
+  ].filter(r=>r[1]);
+  pn.innerHTML=`<button class="b x" type="button" data-a="close" aria-label="Đóng">✕</button><h2>${esc(p.name)}</h2><p class="al">${esc(p.alias?'Tên khác: '+p.alias:(p.dead?'Đã mất':''))}</p>
+  <dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${/<a /.test(v)?v:esc(v)}</dd>`).join('')}</dl>
+  ${p.note?`<p class="note">${esc(p.note)}</p>`:''}
+  <div class="ac"><button class="b" type="button" data-a="edit">Sửa</button>
+  ${p.spouseOf?'':`<button class="b p" type="button" data-a="child">Thêm con</button><button class="b" type="button" data-a="spouse">Thêm ${p.gender==='f'?'chồng':'vợ'}</button>`}
+  <button class="b d" type="button" data-a="del">Xóa</button></div>`
+}
+
+/* ---------- form ---------- */
+let mode=null;
+const F=['name','alias','gender','born','order','died','gio','burial','with','note'];
+function open(type,ref){
+  mode={type,ref};const p=type==='edit'?S.P[ref]:{};const base=S.P[ref];
+  $('fh').textContent={root:'Thêm thủy tổ',child:'Thêm con của '+(base&&base.name),spouse:'Thêm '+(base&&base.gender==='f'?'chồng':'vợ')+' cho '+(base&&base.name),edit:'Sửa thông tin'}[type];
+  for(const k of F)if(k!=='with')$('f-'+k).value=p[k]??'';
+  $('f-gender').value=p.gender||(type==='spouse'?(base.gender==='f'?'m':'f'):'m');
+  $('f-dead').checked=!!p.dead;
+  const parentId=type==='child'?ref:(type==='edit'&&p.parent&&!p.spouseOf?p.parent:null);
+  const sp=parentId?spouses(parentId):[];
+  $('l-with').hidden=!sp.length;
+  $('f-with').innerHTML='<option value="">Không rõ</option>'+sp.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $('f-with').value=p.with||(sp.length===1?sp[0].id:'');
+  syncDead();$('dlg').showModal();$('f-name').focus()
+}
+function syncDead(){const d=$('f-dead').checked;$('f-died').disabled=!d;$('f-gio').disabled=!d}
+$('f-dead').addEventListener('change',syncDead);
+$('fc').addEventListener('click',()=>$('dlg').close());
+$('fm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const name=$('f-name').value.trim();if(!name)return;
+  const {type,ref}=mode;
+  const p=type==='edit'?{...S.P[ref]}:{id:uid(),created:new Date().toISOString()};
+  for(const k of F)p[k]=$('f-'+k).value.trim();
+  p.name=name;p.dead=$('f-dead').checked;if(!p.dead){p.died='';p.gio=''}
+  if($('l-with').hidden)delete p.with;
+  if(type==='child')p.parent=ref;
+  if(type==='spouse')p.spouseOf=ref;
+  if(type==='child'&&!p.order)p.order=String(kids(ref).length+1);
+  for(const k in p)if(p[k]===undefined)delete p[k];
+  $('dlg').close();S.sel=p.id;S.col.delete(ref);
+  act(()=>store.save(p)).then(()=>reveal(p.id))
+});
+$('editMeta').addEventListener('click',()=>{$('m-fam').value=S.meta.family||'';$('m-org').value=S.meta.origin||'';$('mdlg').showModal()});
+$('mc').addEventListener('click',()=>$('mdlg').close());
+$('mf').addEventListener('submit',e=>{e.preventDefault();$('mdlg').close();act(()=>store.meta({family:$('m-fam').value.trim(),origin:$('m-org').value.trim()}))});
+
+/* ---------- delete + undo ---------- */
+function del(id){
+  const p=S.P[id];if(!p)return;
+  if(!p.spouseOf&&kids(id).length){toast(`${p.name} còn con cháu trong gia phả. Hãy xóa con cháu trước.`,false);return}
+  const sp=p.spouseOf?[]:spouses(id);
+  $('cft').textContent=`Xóa ${p.name}`+(sp.length?` cùng ${sp.map(s=>s.name).join(', ')}`:'')+'. Bạn có thể hoàn tác ngay sau khi xóa.';
+  const d=$('cf');d.returnValue='';
+  d.onclose=()=>{if(d.returnValue!=='yes')return;
+    const gone=[p,...sp];
+    act(async()=>{for(const x of gone)await store.del(x.id)});
+    S.sel=null;undo=gone;toast('Đã xóa '+p.name,true)};
+  d.showModal()
+}
+let tt;
+function toast(msg,canUndo){$('tt').textContent=msg;$('tu').hidden=!canUndo;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,6000)}
+$('tu').addEventListener('click',()=>{const g=undo;undo=null;$('toast').hidden=true;if(g)act(async()=>{for(const x of g)await store.save(x)})});
+
+/* ---------- interaction ---------- */
+function reveal(id){
+  let c=S.P[id];c=c&&c.spouseOf?S.P[c.spouseOf]:c;let n=0;
+  while(c&&c.parent&&n++<200){S.col.delete(c.parent);c=S.P[c.parent]}
+  render();const el=$('n-'+id);if(el)el.scrollIntoView({block:'center',inline:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})
+}
+$('tree').addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]');if(t){const id=t.dataset.t;S.col.has(id)?S.col.delete(id):S.col.add(id);render();return}
+  const n=e.target.closest('[data-id]');if(n){S.sel=n.dataset.id;render()}
+});
+$('pn').addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){S.sel=g.dataset.go;reveal(S.sel);return}
+  const a=e.target.closest('[data-a]');if(!a)return;
+  ({close:()=>{S.sel=null;render()},edit:()=>open('edit',S.sel),child:()=>open('child',S.sel),spouse:()=>open('spouse',S.sel),del:()=>del(S.sel)})[a.dataset.a]()
+});
+const addRoot=()=>open('root');
+$('addRoot').addEventListener('click',addRoot);$('addRoot2').addEventListener('click',addRoot);
+$('q').addEventListener('input',()=>{
+  S.q=$('q').value.trim();const q=norm(S.q);
+  S.hits=q?Object.values(S.P).filter(p=>norm(p.name+' '+(p.alias||'')).includes(q)).map(p=>p.id):[];
+  S.hi=-1;render()
+});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'&&S.hits.length){e.preventDefault();S.hi=(S.hi+1)%S.hits.length;S.sel=S.hits[S.hi];reveal(S.sel)}});
+const zoom=z=>{S.z=Math.min(2,Math.max(.3,Math.round(z*10)/10));render()};
+$('zi').addEventListener('click',()=>zoom(S.z+.1));$('zo').addEventListener('click',()=>zoom(S.z-.1));$('zr').addEventListener('click',()=>zoom(1));
+let dr=null;const vp=$('vp');
+vp.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.target.closest('button'))return;dr={x:e.clientX,y:e.clientY,l:vp.scrollLeft,t:vp.scrollTop};vp.classList.add('drag')});
+addEventListener('pointermove',e=>{if(!dr)return;vp.scrollLeft=dr.l-(e.clientX-dr.x);vp.scrollTop=dr.t-(e.clientY-dr.y)});
+addEventListener('pointerup',()=>{dr=null;vp.classList.remove('drag')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sel&&!document.querySelector('dialog[open]')){S.sel=null;render()}});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(JSON.stringify({meta:S.meta,people:Object.values(S.P)},null,1));toast('Đã sao chép dữ liệu gia phả',false)}catch{toast('Trình duyệt không cho sao chép',false)}
+});
+$('imp').addEventListener('change',async()=>{
+  const f=$('imp').files[0];$('imp').value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());const ps=(Array.isArray(d)?d:d.people||[]).filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string');
+    if(!ps.length)throw 0;
+    await act(async()=>{for(const p of ps)await store.save(p);if(d.meta&&!Array.isArray(d))await store.meta({family:String(d.meta.family||''),origin:String(d.meta.origin||'')})});
+    toast(`Đã nhập ${ps.length} người`,false)}catch{toast('Tệp không đúng định dạng gia phả',false)}
+});
+
+/* ---------- boot ---------- */
+render();
+(async()=>{
+  let db=null;
+  try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch{}
+  if(db){store=cloud(db);$('mode').textContent='Dữ liệu được lưu chung: ai được chia sẻ trang đều xem được.';store.start()}
+  else{store=local;$('mode').textContent='Chế độ ngoại tuyến: dữ liệu chỉ lưu trên trình duyệt này.';local.load()}
+})();
+}
+</script>
+</body>
+</html>
