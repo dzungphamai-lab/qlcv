@@ -44,7 +44,7 @@ const SUBS = [['ca', 'Cá nhân'], ['tv', 'Thành viên'], ['vt', 'Vai trò, ph�
 const S = {
   d: Object.fromEntries(COLS.map((c) => [c, {}])), meta: {}, mine: {}, loaded: false,
   view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: 1, focus: null,
-  layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: store.get('gp-me', ''), sub: 'ca', mf: 'pend', preview: '',
+  layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: '', tkTab: 'in', sub: 'ca', mf: 'pend', preview: '',
   who: { uid: '', owner: false, canW: false, canA: false, out: false }, role: 'guest', perm: {},
   can: { w: true, a: true }, uid: null, names: {}, pk: 'all', cal: null, calSel: ymd(today0()),
   alertOff: false, mode: 'local'
@@ -80,7 +80,7 @@ function cloudApi(db) {
     db.collection(c).onSnapshot((s) => {
       const o = {};
       for (const x of s.docs) { const v = x.data(); if (v) o[x.id] = { ...v, id: x.id }; }
-      S.d[c] = o;
+      S.d[c] = o; if (c === 'roles' || c === 'members') S['rl_' + c] = 1;
       if (c === 'people' && !s.metadata.fromCache) { S.loaded = true; clearTimeout(t); }
       got++; render();
     }, (e) => { clearTimeout(t); if (c === 'people') { S.loaded = true; $('mode').textContent = 'Lỗi tải dữ liệu: ' + (e && e.message || e); render(); } });
@@ -111,20 +111,31 @@ const cfg = (id) => (S.d.config[id] || {});
 const remCfg = () => ({ ...DEFREM, ...cfg('remind') });
 const siteCfg = () => ({ ...DEFSITE, ...cfg('site') });
 const myMember = () => S.who.uid ? S.d.members[S.who.uid] : null;
+function approved() {
+  if (!S.who.uid || S.who.out) return false;
+  if (S.who.owner) return true;
+  const r = S.d.roles[S.who.uid] && S.d.roles[S.who.uid].role;
+  if (r) return r !== 'guest' && ROLES.some((x) => x[0] === r);
+  return !!(myMember() && siteCfg().autoApprove && S.who.canW);
+}
+const logged = () => approved() && store.get('gp-login', '') === S.who.uid;
+const rolesReady = () => S.mode !== 'cloud' || (S.rl_roles && S.rl_members);
 function baseRole() {
+  if (!S.in) return 'guest';
   if (S.who.owner) return 'admin';
   const r = S.who.uid && S.d.roles[S.who.uid] && S.d.roles[S.who.uid].role;
   if (ROLES.some((x) => x[0] === r)) return r;
   return myMember() && siteCfg().autoApprove && S.who.canW ? 'member' : 'guest';
 }
 function computePerms() {
+  S.in = logged();
   const real = baseRole();
   const role = S.preview && real === 'admin' ? S.preview : real;
   const over = (cfg('roles').perms || {})[role] || {};
   const p = {};
   for (const [k] of PERMS) {
     let v = role === 'admin' ? T : (k in over ? !!over[k] : DEFP[role][k]);
-    if (role === 'guest' && (WRITE.includes(k) || k === 'seeContacts')) v = F;
+    if (role === 'guest' && (WRITE.includes(k) || k === 'seeContacts' || k === 'seeFund')) v = F;
     if (WRITE.includes(k) && k !== 'remind' && !S.who.canW) v = F;
     if ((k === 'fund' || k === 'users') && !S.who.canA) v = F;
     if (k === 'remind' && S.who.out) v = F;
@@ -133,7 +144,7 @@ function computePerms() {
   S.role = role; S.realRole = real; S.perm = p;
   S.can = { w: p.editTree, a: p.fund, post: p.post, pin: p.pin, pledge: p.pledge, remind: p.remind, users: p.users };
   const mm = myMember();
-  if (mm && mm.pid && P()[mm.pid]) S.me = mm.pid;
+  S.me = S.in && mm && mm.pid && P()[mm.pid] ? mm.pid : '';
 }
 const roleName = (r) => lbl(ROLES, r) || 'Khách';
 
@@ -207,8 +218,8 @@ function occ(from, days) {
   const out = [], people = Object.values(P());
   const gio = people.filter((p) => p.dead && parseGio(p.gio)).map((p) => ({ p, g: parseGio(p.gio) }));
   const posts = Object.values(S.d.posts).filter((p) => p.date);
-  const acts = Object.values(S.d.acts).filter((a) => a.status !== 'closed');
-  const mine = Object.values(S.mine).filter((r) => r.kind !== 'prefs' && r.date && !r.done);
+  const acts = S.perm.seeFund ? Object.values(S.d.acts).filter((a) => a.status !== 'closed') : [];
+  const mine = S.in ? Object.values(S.mine).filter((r) => r.kind !== 'prefs' && r.date && !r.done) : [];
   for (let i = 0; i < days; i++) {
     const d = addD(from, i), k = ymd(d), L = lun(d), mmdd = k.slice(5);
     const Ln = L.d >= 29 ? lun(addD(d, 1)) : null, lastDay = Ln && Ln.d === 1;
@@ -229,7 +240,7 @@ function occ(from, days) {
   }
   return out;
 }
-const prefs = () => ({ gio: 'all', ev: T, act: T, ...(S.mine.prefs || {}) });
+const prefs = () => ({ gio: 'all', ev: T, act: T, ...(S.in && S.mine.prefs || {}) });
 function directSet() { const s2 = new Set(); if (!S.me || !P()[S.me]) return s2; for (const id of chain(S.me)) { s2.add(id); spouses(id).forEach((x) => s2.add(x.id)); } return s2; }
 function remindOcc(from, days) {
   const rc = remCfg(), pf = prefs(), ds = pf.gio === 'direct' ? directSet() : null;
@@ -247,7 +258,11 @@ function render() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(
 function draw() {
   computePerms();
   const site = siteCfg();
-  document.documentElement.dataset.skin = S.skin || site.skin || 'tuduong';
+  document.documentElement.dataset.skin = curSkin();
+  if (!S.gated && S.loaded && rolesReady() && !S.who.out) {
+    S.gated = true;
+    if (!S.in && S.view !== 'tk' && !sessionStorage.getItem('gp-guest')) { location.hash = 'tk'; return; }
+  }
   if (!S.layout) S.layout = site.layout || 'v';
   const seeMap = { cay: 'seeTree', tin: 'seeNews', lich: 'seeCal', quy: 'seeFund' };
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
@@ -271,19 +286,21 @@ function draw() {
 }
 
 /* ---------- home ---------- */
+const curSkin = () => (S.in && prefs().skin) || S.skin || siteCfg().skin || 'tuduong';
 const MON = ['Giêng', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười', 'Một', 'Chạp'];
 const WDF = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 function drawHome() {
   const m = S.meta || {}, t = today0(), L = lun(t), st = stats();
   $('plq').textContent = m.family ? 'Họ ' + m.family : 'Dòng họ';
-  $('cap').innerHTML = m.origin ? `<b>Quê quán:</b> ${esc(m.origin)}` : 'Nơi con cháu cùng xem phả đồ, nhớ ngày giỗ và theo dõi việc họ.';
+  const who = S.in ? myName() : '';
+  $('cap').innerHTML = (who ? `<b class="hi">Kính chào ${esc(who)}${S.me && P()[S.me] ? ` · đời thứ ${gen(P()[S.me])}` : ''}</b><br>` : '') + (m.origin ? `<b>Quê quán:</b> ${esc(m.origin)}` : 'Nơi con cháu cùng xem phả đồ, nhớ ngày giỗ và theo dõi việc họ.');
   const up = S.perm.remind ? remindOcc(t, 30) : [], nx = up[0];
   $('hRem').parentElement.hidden = !S.perm.remind; $('hNews').parentElement.hidden = !S.perm.seeNews; $('hFund').parentElement.hidden = !S.perm.seeFund;
   for (const a of document.querySelectorAll('.tiles a')) { const h = a.getAttribute('href'); a.hidden = (h === '#lich' && !S.perm.remind) || (h === '#quy' && !S.perm.seeFund) || (h === '#cay' && !S.perm.seeTree); }
   $('hcal').innerHTML = `<div class="top"><span>Tháng ${t.getMonth() + 1} · ${t.getFullYear()}</span><span>Hôm nay</span></div>
   <div class="mid"><div class="day">${t.getDate()}</div><div class="wd2">${WDF[t.getDay()]}</div>
   <div class="lu"><div>Ngày<b>${L.d}</b></div><div>Tháng<b>${MON[L.m - 1]}${L.leap ? ' nhuận' : ''}</b></div><div>Năm<b>${esc(Lunar.canChi(L.y))}</b></div></div></div>
-  <div class="nx">${!S.perm.remind ? (S.who.out ? 'Đăng nhập để xem gia phả.' : 'Đăng ký thành viên để nhận nhắc ngày giỗ và việc họ.') : nx ? `Sắp tới: <b>${esc(nx.title)}</b> · ${rel(nx.d).toLowerCase()}${nx.kind === 'gio' ? ` (${esc(nx.sub.split(' · ')[0].toLowerCase())})` : ''}` : 'Không có ngày giỗ hay việc họ nào trong 30 ngày tới.'}</div>
+  <div class="nx">${!S.perm.remind ? (S.who.out ? 'Đăng nhập để xem gia phả.' : S.in ? 'Bạn đã tắt nhắc lịch.' : '<a href="#tk">Đăng nhập</a> để nhận nhắc ngày giỗ và việc họ của riêng bạn.') : nx ? `Sắp tới: <b>${esc(nx.title)}</b> · ${rel(nx.d).toLowerCase()}${nx.kind === 'gio' ? ` (${esc(nx.sub.split(' · ')[0].toLowerCase())})` : ''}` : 'Không có ngày giỗ hay việc họ nào trong 30 ngày tới.'}</div>
   <div class="st3"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>còn sống</span></div></div>`;
   $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
   const ps = Object.values(S.d.posts).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at))).slice(0, 5);
@@ -502,7 +519,7 @@ function personOpts(sel, blank) {
   return `<option value="">${blank}</option>` + ps.map((p) => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.born ? ' (' + esc(p.born) + ')' : ''} · đời ${gen(p)}</option>`).join('');
 }
 function drawMore() {
-  $('skins').innerHTML = SKINS.map(([k, n, c]) => `<button type="button" data-skin="${k}" class="${(S.skin || siteCfg().skin || 'tuduong') === k ? 'on' : ''}"><div class="sw" style="background:${c[0]}">${c.slice(1).map((x) => `<u style="background:${x}"></u>`).join('')}</div><span>${n}</span></button>`).join('');
+  $('skins').innerHTML = SKINS.map(([k, n, c]) => `<button type="button" data-skin="${k}" class="${curSkin() === k ? 'on' : ''}"><div class="sw" style="background:${c[0]}">${c.slice(1).map((x) => `<u style="background:${x}"></u>`).join('')}</div><span>${n}</span></button>`).join('');
   const ae = document.activeElement;
   const subs = SUBS.filter(([k]) => k === 'ca' || S.can.users);
   if (!subs.some(([k]) => k === S.sub)) S.sub = 'ca';
@@ -529,10 +546,17 @@ function drawKin() {
 /* ---------- account & admin ---------- */
 const pendingCount = () => siteCfg().autoApprove ? 0 : Object.keys(S.d.members).filter((id) => !S.d.roles[id]).length;
 function drawAcct() {
-  const nm = S.who.out ? '' : S.names[S.who.uid] || (S.mode === 'local' ? 'Chế độ thử' : '');
-  const pend = S.realRole === 'guest' && myMember();
-  $('acI').textContent = S.who.out ? '?' : (nm || roleName(S.realRole)).trim().slice(0, 1).toUpperCase();
-  $('acN').innerHTML = S.who.out ? 'Đăng nhập' : `${esc(nm || 'Tài khoản')}<small>${esc(pend ? 'Chờ duyệt' : roleName(S.role))}${S.preview ? ' (xem thử)' : ''}</small>`;
+  const nm = myName();
+  $('acI').textContent = S.in ? (nm || roleName(S.realRole)).trim().slice(0, 1).toUpperCase() : '?';
+  $('acN').innerHTML = S.in ? `${esc(nm || 'Tài khoản')}<small>${esc(roleName(S.role))}${S.preview ? ' (xem thử)' : ''}</small>` : 'Đăng nhập<small>Khách</small>';
+}
+const myName = () => (myMember() || {}).name || S.names[S.who.uid] || (S.mode === 'local' ? 'Chế độ thử' : '');
+function memberState() {
+  const m = myMember(), r = S.d.roles[S.who.uid];
+  if (approved()) return 'ok';
+  if (r && r.role === 'guest') return 'denied';
+  if (m) return 'pend';
+  return 'none';
 }
 function regForm(m, title) {
   return `<form class="frm" id="regF"><h3 style="grid-column:1/-1;font-size:20px">${esc(title)}</h3>
@@ -541,21 +565,22 @@ function regForm(m, title) {
   <label>Chi, phái<input id="r-branch" maxlength="80" value="${esc(m.branch || '')}" placeholder="vd. Chi trưởng"></label>
   <label>Điện thoại<input id="r-phone" maxlength="30" value="${esc(m.phone || '')}"></label>
   <label class="w">Lời nhắn cho trưởng họ<textarea id="r-msg" rows="2" maxlength="500">${esc(m.msg || '')}</textarea></label>
-  <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">${m.name ? 'Lưu hồ sơ' : 'Gửi đăng ký'}</button></div></form>`;
+  <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">${m.name || S.in ? 'Lưu hồ sơ' : 'Gửi đăng ký'}</button></div></form>`;
 }
+const STEPS = ['Đăng ký', 'Trưởng họ duyệt', 'Đăng nhập'];
+const steps = (n) => `<ol class="steps">${STEPS.map((t, i) => `<li class="${i < n ? 'done' : i === n ? 'now' : ''}"><b>${i + 1}</b>${t}</li>`).join('')}</ol>`;
 function drawAcctPage() {
-  const site = siteCfg(), m = myMember(), real = S.realRole, nm = S.names[S.who.uid] || '';
-  const pend = real === 'guest' && m;
+  const site = siteCfg(), m = myMember(), real = S.realRole, nm = myName();
   const contact = site.contactName || site.contactPhone ? `<p style="margin:8px 0 0">Liên hệ: <b>${esc(site.contactName)}</b>${site.contactPhone ? ' · ' + esc(site.contactPhone) : ''}</p>` : '';
-  $('tkWho').innerHTML = `<div class="who"><div class="ai">${esc((S.who.out ? '?' : (nm || roleName(real))).slice(0, 1).toUpperCase())}</div><div style="flex:1"><h3 style="font-size:24px">${esc(S.who.out ? 'Chưa đăng nhập' : nm || (S.mode === 'local' ? 'Chế độ thử trên máy' : 'Tài khoản của bạn'))}</h3>
-  <div class="row" style="margin-top:6px"><span class="role ${real === 'guest' ? (pend ? 'pend' : 'guest') : ''}">${pend ? 'Chờ duyệt' : esc(S.who.owner ? 'Chủ trang · Quản trị' : roleName(real))}</span>${m && m.pid && P()[m.pid] ? `<span class="mute">là ${esc(P()[m.pid].name)} trong phả đồ</span>` : ''}</div></div></div>
-  <p class="mute" style="margin:12px 0 0;font-size:14px">Trang dùng tài khoản Claude của bạn để đăng nhập, nên không cần mật khẩu riêng. Muốn đăng xuất hay đổi tài khoản, hãy làm trên claude.ai.</p>`;
+  const guestLink = `<p style="margin:16px 0 0;text-align:center"><button class="lnk" type="button" id="asGuest">Xem với tư cách khách</button><br><small class="mute">Khách chỉ xem phả đồ và tin chung, không xem tài chính, không nhận nhắc lịch.</small></p>`;
   let h = '';
-  if (S.who.out) h = `<div class="lock" style="margin-top:16px"><div><b>Bạn chưa đăng nhập.</b><p style="margin:4px 0 0">Đăng nhập tài khoản Claude rồi mở lại đường link gia phả để xem phả đồ và tin của dòng họ.</p>${contact}</div></div>`;
-  else if (real === 'guest' && !S.who.canW) h = `<div class="lock" style="margin-top:16px"><div><b>Bạn đang xem với tư cách khách.</b><p style="margin:4px 0 0">Khách được xem các mục trưởng họ cho phép, nhưng không được sửa, đăng tin, đóng góp hay nhận nhắc lịch. Muốn làm thành viên, hãy nhờ trưởng họ mời bạn vào trang với quyền đóng góp (Contributor), rồi quay lại đây để đăng ký.</p>${site.guestNote ? `<p style="margin:8px 0 0;white-space:pre-wrap">${esc(site.guestNote)}</p>` : ''}${contact}</div></div>`;
-  else if (!m && !S.who.owner && real === 'guest') h = site.allowReg ? `<div class="card" style="margin-top:16px"><p style="margin:0 0 12px">Đăng ký làm thành viên để nhận nhắc ngày giỗ, đăng tin và báo đóng góp. Trưởng họ sẽ duyệt và giao vai trò cho bạn.</p>${regForm({}, 'Tạo tài khoản thành viên')}</div>` : `<div class="lock" style="margin-top:16px"><div><b>Dòng họ đang tạm dừng nhận đăng ký.</b>${contact}</div></div>`;
-  else {
-    if (pend) h += `<div class="lock" style="margin-top:16px"><div><b>Hồ sơ của bạn đã gửi, đang chờ trưởng họ duyệt.</b><p style="margin:4px 0 0">Trong lúc chờ, bạn xem trang như khách.</p>${contact}</div></div>`;
+  if (S.who.out) {
+    $('tkWho').innerHTML = `<div class="who"><div class="ai">?</div><div style="flex:1"><h3 style="font-size:24px">Chưa đăng nhập Claude</h3></div></div>`;
+    h = `<div class="lock" style="margin-top:16px"><div><b>Bạn cần đăng nhập tài khoản Claude.</b><p style="margin:4px 0 0">Đăng nhập claude.ai rồi mở lại đường link gia phả để đăng ký, đăng nhập hoặc xem với tư cách khách.</p>${contact}</div></div>`;
+  } else if (S.in) {
+    $('tkWho').innerHTML = `<div class="who"><div class="ai">${esc((nm || roleName(real)).slice(0, 1).toUpperCase())}</div><div style="flex:1"><h3 style="font-size:24px">${esc(nm || 'Tài khoản của bạn')}</h3>
+    <div class="row" style="margin-top:6px"><span class="role">${esc(S.who.owner ? 'Chủ trang · Quản trị' : roleName(real))}</span>${m && m.pid && P()[m.pid] ? `<span class="mute">là ${esc(P()[m.pid].name)} · đời ${gen(P()[m.pid])}</span>` : ''}</div></div>
+    <button class="b" type="button" id="logout">Đăng xuất</button></div>`;
     h += `<div class="card" style="margin-top:16px">${regForm(m || {}, m ? 'Hồ sơ thành viên' : 'Liên kết bạn với phả đồ')}</div>`;
     if (S.can.remind) {
       const pf = prefs();
@@ -563,10 +588,29 @@ function drawAcctPage() {
       <label class="w">Nhắc ngày giỗ<select id="p-gio"><option value="all">Tất cả ngày giỗ trong họ</option><option value="direct">Chỉ tổ tiên trực hệ của tôi</option><option value="off">Không nhắc</option></select></label>
       <label class="c w"><input type="checkbox" id="p-ev"${pf.ev ? ' checked' : ''}> Nhắc họp họ, lễ và sự kiện của họ</label>
       <label class="c w"><input type="checkbox" id="p-act"${pf.act ? ' checked' : ''}> Nhắc hạn đóng góp</label>
-      <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Trưởng họ đặt khung chung (báo trước ${remCfg().alertDays} ngày, danh sách ${remCfg().upDays} ngày). "Chỉ tổ tiên trực hệ" cần bạn đã chọn mình trong phả đồ.</p>
+      <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Trưởng họ đặt khung chung (báo trước ${remCfg().alertDays} ngày, danh sách ${remCfg().upDays} ngày). "Chỉ tổ tiên trực hệ" cần bạn đã chọn mình trong phả đồ. Giao diện bạn chọn ở mục Thêm cũng được nhớ theo tài khoản.</p>
       <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">Lưu</button></div></form></div>`;
     }
     if (real === 'admin') h += `<div class="h2"><h2>Xem thử trang như</h2></div><div class="card"><div class="row"><select class="q" id="pv">${ROLES.map(([k, l]) => `<option value="${k === 'admin' ? '' : k}"${(S.preview || '') === (k === 'admin' ? '' : k) ? ' selected' : ''}>${l}</option>`).join('')}</select><span class="mute">Chỉ đổi cách hiển thị trên máy bạn, để kiểm tra mỗi nhóm thấy gì.</span></div></div>`;
+  } else {
+    const st = memberState();
+    $('tkWho').innerHTML = `<div class="tkh"><h3>Đăng nhập gia phả</h3><p class="mute">Thành viên đã được trưởng họ duyệt đăng nhập để nhận nhắc lịch riêng, ghi nhớ, xưng hô với từng người và xem sổ quỹ.</p>${steps(st === 'ok' ? 2 : st === 'pend' ? 1 : 0)}</div>`;
+    const tab = S.tkTab;
+    h = `<div class="seg tkt" role="tablist"><button type="button" data-tk="in" class="${tab === 'in' ? 'on' : ''}">Đăng nhập</button><button type="button" data-tk="reg" class="${tab === 'reg' ? 'on' : ''}">Đăng ký</button></div><div class="card tkc">`;
+    const acc = `<div class="who" style="margin-bottom:12px;flex-wrap:nowrap"><div class="ai" style="width:48px;height:48px;font-size:22px">${esc((nm || '?').slice(0, 1).toUpperCase())}</div><div><b>${esc(nm || 'Tài khoản Claude của bạn')}</b><div class="mute" style="font-size:14px">Đăng nhập bằng tài khoản Claude, không cần mật khẩu riêng.</div></div></div>`;
+    if (tab === 'in') {
+      h += acc;
+      if (st === 'ok') h += `<button class="b p wide" type="button" id="login">Đăng nhập</button>`;
+      else if (st === 'pend') h += `<div class="lock"><div><b>Hồ sơ đăng ký của bạn đang chờ trưởng họ duyệt.</b><p style="margin:4px 0 0">Khi được duyệt, quay lại đây bấm Đăng nhập.</p>${contact}</div></div>`;
+      else if (st === 'denied') h += `<div class="lock"><div><b>Tài khoản này chưa được cấp quyền thành viên.</b>${contact}</div></div>`;
+      else h += `<p style="margin:0 0 12px">Tài khoản này chưa đăng ký thành viên dòng họ.</p><button class="b p wide" type="button" data-tk="reg">Đăng ký thành viên</button>`;
+    } else {
+      if (m) h += `${st === 'pend' ? '<p style="margin:0 0 12px"><b>Đã gửi đăng ký, đang chờ duyệt.</b> Bạn vẫn sửa được hồ sơ bên dưới.</p>' : ''}${regForm(m, 'Hồ sơ đăng ký')}`;
+      else if (!S.who.canW) h += `<div class="lock"><div><b>Bạn chưa được mời vào trang gia phả.</b><p style="margin:4px 0 0">Nhờ trưởng họ mời tài khoản Claude của bạn với quyền đóng góp (Contributor), rồi quay lại đây để đăng ký.</p>${site.guestNote ? `<p style="margin:8px 0 0;white-space:pre-wrap">${esc(site.guestNote)}</p>` : ''}${contact}</div></div>`;
+      else if (!site.allowReg) h += `<div class="lock"><div><b>Dòng họ đang tạm dừng nhận đăng ký.</b>${contact}</div></div>`;
+      else h += `<p class="mute" style="margin:0 0 12px">${site.autoApprove ? 'Đăng ký xong là đăng nhập được ngay.' : 'Trưởng họ sẽ xem hồ sơ, duyệt và giao vai trò cho bạn.'}</p>${regForm({}, 'Tạo tài khoản thành viên')}`;
+    }
+    h += `</div>${guestLink}`;
   }
   const ae = document.activeElement;
   if (!(ae && $('tkBody').contains(ae) && ae.matches('input,textarea,select'))) {
@@ -584,7 +628,7 @@ function drawMembers() {
   $('mf').innerHTML = [['pend', `Chờ duyệt (${pendingCount()})`], ['all', `Tất cả (${ids.length})`]].map(([k, l]) => `<button type="button" data-mf="${k}" class="${S.mf === k ? 'on' : ''}">${l}</button>`).join('');
   $('mt').innerHTML = `<thead><tr><th>Tài khoản</th><th>Trong dòng họ</th><th>Điện thoại</th><th>Vai trò</th><th></th></tr></thead><tbody>${rows.map(({ id, m, r, pend }) => {
     const self = id === S.who.uid && S.who.owner, pp = P()[m.pid];
-    return `<tr><td><b>${esc(S.names[id] || 'Tài khoản')}</b>${m.at ? `<div class="mute" style="font-size:13px">Đăng ký ${esc(dmy(String(m.at).slice(0, 10)))}</div>` : ''}</td>
+    return `<tr><td><b>${esc(S.names[id] || 'Tài khoản')}</b>${m.at ? `<div class="mute" style="font-size:13px">Đăng ký ${esc(dmy(String(m.at).slice(0, 10)))}</div>` : ''}${m.last ? `<div class="mute" style="font-size:13px">Đăng nhập lần cuối ${esc(dmy(String(m.last).slice(0, 10)))}</div>` : ''}</td>
     <td>${esc(m.name || '')}${pp ? `<div class="mute" style="font-size:13px">${esc(pp.name)} · đời ${gen(pp)}</div>` : ''}${m.branch ? `<div class="mute" style="font-size:13px">${esc(m.branch)}</div>` : ''}${m.msg ? `<div style="font-size:14px;font-style:italic">“${esc(m.msg)}”</div>` : ''}</td>
     <td>${esc(m.phone || '')}</td>
     <td>${self ? '<span class="role">Chủ trang</span>' : `<select class="q" data-role="${esc(id)}" aria-label="Vai trò">${pend ? '<option value="">Chờ duyệt</option>' : ''}${ROLES.map(([k, l]) => `<option value="${k}"${r && r.role === k ? ' selected' : ''}${!r && !pend && k === 'member' ? ' selected' : ''}>${l}</option>`).join('')}</select>`}</td>
@@ -596,7 +640,7 @@ function drawMatrix() {
   if (mxDirty) return;
   const over = cfg('roles').perms || {};
   $('mx').innerHTML = `<thead><tr><th>Quyền</th>${ROLES.map(([, l]) => `<th>${esc(l.replace(' (trưởng họ)', ''))}</th>`).join('')}</tr></thead><tbody>${PERMS.map(([k, l]) => `<tr><td>${esc(l)}</td>${ROLES.map(([r]) => {
-    const lock = r === 'admin' || (r === 'guest' && (WRITE.includes(k) || k === 'seeContacts'));
+    const lock = r === 'admin' || (r === 'guest' && (WRITE.includes(k) || k === 'seeContacts' || k === 'seeFund'));
     const v = r === 'admin' ? T : lock ? F : (over[r] && k in over[r] ? !!over[r][k] : DEFP[r][k]);
     return `<td><input type="checkbox" id="mx-${r}-${k}" aria-label="${esc(l)}: ${esc(r)}"${v ? ' checked' : ''}${lock ? ' disabled' : ''}></td>`;
   }).join('')}</tr>`).join('')}</tbody>`;
@@ -964,7 +1008,7 @@ for (const id of ['lf', 'lt', 'ly']) $(id).addEventListener('change', drawLedger
 $('lq').addEventListener('input', drawLedger);
 $('csv').addEventListener('click', () => saveFile('so-quy-dong-ho.csv', csvText()));
 
-$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); render(); } const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
+$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
 $('k1').addEventListener('change', drawKin); $('k2').addEventListener('change', drawKin);
 $('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Nguyễn Văn' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], S.meta, (v) => act(() => api.meta(v), 'Đã lưu')));
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify({ meta: S.meta, ...Object.fromEntries(COLS.map((c) => [c, Object.values(S.d[c])])) }, null, 1)); toast('Đã sao chép toàn bộ dữ liệu'); } catch { toast('Trình duyệt không cho sao chép'); } });
@@ -992,10 +1036,11 @@ document.addEventListener('submit', (e) => {
     const old = myMember() || {};
     const o = { ...old, id: S.who.uid, name, pid: $('r-pid').value, branch: $('r-branch').value.trim(), phone: $('r-phone').value.trim(), msg: $('r-msg').value.trim(), at: old.at || new Date().toISOString() };
     document.activeElement.blur();
-    act(() => api.put('members', o), old.name ? 'Đã lưu hồ sơ' : 'Đã gửi đăng ký, chờ trưởng họ duyệt');
+    const auto = !old.name && siteCfg().autoApprove;
+    act(() => api.put('members', o), old.name ? 'Đã lưu hồ sơ' : auto ? 'Đã đăng ký' : 'Đã gửi đăng ký, chờ trưởng họ duyệt').then((ok) => { if (ok && !old.name) { S.tkTab = 'in'; render(); } });
   } else if (f.id === 'pfF') {
     e.preventDefault(); document.activeElement.blur();
-    act(() => mineApi.put({ id: 'prefs', kind: 'prefs', gio: $('p-gio').value, ev: $('p-ev').checked, act: $('p-act').checked }), 'Đã lưu cách nhắc lịch');
+    act(() => mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', gio: $('p-gio').value, ev: $('p-ev').checked, act: $('p-act').checked }), 'Đã lưu cách nhắc lịch');
   } else if (f.id === 'remCfg') {
     e.preventDefault();
     const o = { id: 'remind', alertDays: Math.max(0, Math.min(14, +$('c-alertDays').value || 0)), upDays: Math.max(7, Math.min(365, +$('c-upDays').value || 60)), gio: $('c-gio').checked, ev: $('c-ev').checked, act: $('c-act').checked, lead: $('c-lead').value };
@@ -1031,6 +1076,19 @@ $('v-them').addEventListener('click', async (e) => {
   }
 });
 $('sheet').addEventListener('click', (e) => { const x = e.target.closest('[data-ua]'); if (x) { const id = x.dataset.ua; act(() => api.put('roles', { id, role: $('ur-' + id).value, at: new Date().toISOString(), by: S.who.uid }), 'Đã thêm thành viên').then(() => $('sheet').close()); } });
+$('v-tk').addEventListener('click', (e) => {
+  const x = e.target.closest('[data-tk]');
+  if (x) { S.tkTab = x.dataset.tk; render(); return; }
+  if (e.target.id === 'asGuest') { sessionStorage.setItem('gp-guest', '1'); location.hash = 'home'; return; }
+  if (e.target.id === 'login') {
+    if (!approved()) return;
+    store.set('gp-login', S.who.uid); sessionStorage.removeItem('gp-guest');
+    const m = myMember(); if (m) api.put('members', { ...m, last: new Date().toISOString() }).catch(() => {});
+    toast('Kính chào ' + (myName() || 'bạn')); location.hash = 'home'; render();
+  } else if (e.target.id === 'logout') {
+    store.set('gp-login', ''); S.preview = ''; S.tkTab = 'in'; toast('Đã đăng xuất'); render();
+  }
+});
 $('v-tk').addEventListener('change', (e) => { if (e.target.id === 'pv') { S.preview = e.target.value; render(); } });
 
 function route() { const h = location.hash.slice(1); S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
@@ -1057,7 +1115,7 @@ route();
     S.who = w; S.uid = w.uid;
     if (w.uid) names([w.uid]);
     mineApi = w.uid ? cloudMine(db, w.uid) : localMine();
-    $('mode').textContent = 'Dữ liệu lưu chung trên claude.ai. Thông tin liên lạc và danh sách thành viên chỉ người được mời từ mức Contributor trở lên đọc được; sổ quỹ chỉ mức Editor ghi được.';
+    $('mode').textContent = 'Dữ liệu lưu chung trên claude.ai. Khách (Viewer) không đọc được tài chính, thông tin liên lạc và danh sách thành viên; các mục này cần mức Contributor trở lên. Sổ quỹ chỉ mức Editor ghi được.';
   } else if (window.claude) {
     S.mode = 'out'; S.who = { uid: '', owner: false, canW: false, canA: false, out: true }; S.loaded = true;
     const no = async () => { throw { code: 'invalid_argument' }; };
