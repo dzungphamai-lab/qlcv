@@ -98,5 +98,26 @@
   const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
   const CHI = ['Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi'];
   const canChi = (y) => CAN[(y + 6) % 10] + ' ' + CHI[(y + 8) % 12];
-  g.Lunar = { toLunar, toSolar, canChi };
+  /* Ngày tốt xấu theo lịch vạn niên dân gian */
+  const THAN = [['Thanh Long', 1], ['Minh Đường', 1], ['Thiên Hình', 0], ['Chu Tước', 0], ['Kim Quỹ', 1], ['Thiên Đức', 1], ['Bạch Hổ', 0], ['Ngọc Đường', 1], ['Thiên Lao', 0], ['Huyền Vũ', 0], ['Tư Mệnh', 1], ['Câu Trần', 0]];
+  const TRUC = [['Kiến', 0], ['Trừ', 1], ['Mãn', 0], ['Bình', 0], ['Định', 1], ['Chấp', 0], ['Phá', -1], ['Nguy', -1], ['Thành', 1], ['Thu', 0], ['Khai', 1], ['Bế', -1]];
+  const GIO = ['23–1h', '1–3h', '3–5h', '5–7h', '7–9h', '9–11h', '11–13h', '13–15h', '15–17h', '17–19h', '19–21h', '21–23h'];
+  function dayInfo(dd, mm, yy) {
+    const jd = jdFromDate(dd, mm, yy), L = toLunar(dd, mm, yy);
+    const dc = (jd + 9) % 10, dz = (jd + 1) % 12, mz = (L.m + 1) % 12;
+    const than = THAN[(dz - [0, 2, 4, 6, 8, 10][(L.m - 1) % 6] + 12) % 12];
+    const hs = [8, 10, 0, 2, 4, 6][dz % 6];
+    const hours = []; for (let h = 0; h < 12; h++) { const t = THAN[(h - hs + 12) % 12]; if (t[1]) hours.push({ chi: CHI[h], time: GIO[h] }); }
+    const truc = TRUC[(dz - mz + 12) % 12];
+    const warn = [];
+    if ([3, 7, 13, 18, 22, 27].includes(L.d)) warn.push('Ngày Tam nương');
+    if ([5, 14, 23].includes(L.d)) warn.push('Ngày Nguyệt kỵ');
+    const score = (than[1] ? 1 : -1) + truc[1] - warn.length;
+    return {
+      lunar: L, day: CAN[dc] + ' ' + CHI[dz], month: CAN[(L.y * 12 + L.m + 3) % 10] + ' ' + CHI[mz], year: canChi(L.y),
+      than: than[0], hoang: !!than[1], truc: truc[0], trucQ: truc[1], hours, xung: [CHI[(dz + 6) % 12], CHI[(dz + 3) % 12], CHI[(dz + 9) % 12]], warn,
+      score, verdict: score >= 2 ? 'Ngày tốt' : score === 1 ? 'Ngày khá tốt' : score === 0 ? 'Ngày bình thường' : 'Ngày xấu'
+    };
+  }
+  g.Lunar = { toLunar, toSolar, canChi, dayInfo };
 })(window);

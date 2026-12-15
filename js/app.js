@@ -295,6 +295,7 @@ function drawHome() {
   $('hcal').innerHTML = `<div class="top"><span>Tháng ${t.getMonth() + 1} · ${t.getFullYear()}</span><span>Hôm nay</span></div>
   <div class="mid"><div class="day">${t.getDate()}</div><div class="wd2">${WDF[t.getDay()]}</div>
   <div class="lu"><div>Ngày<b>${L.d}</b></div><div>Tháng<b>${MON[L.m - 1]}${L.leap ? ' nhuận' : ''}</b></div><div>Năm<b>${esc(Lunar.canChi(L.y))}</b></div></div></div>
+  <div class="hd2">${(() => { const x = dinfo(t); return `Ngày ${esc(x.day)} · <b>${x.hoang ? 'Hoàng đạo' : 'Hắc đạo'}</b> · ${x.verdict.replace('Ngày ', '')}<br><span class="mute">Giờ tốt: ${x.hours.map((h) => esc(h.chi)).join(', ')}</span>`; })()}</div>
   <div class="nx">${!S.perm.remind ? (S.who.out ? 'Đăng nhập để xem gia phả.' : S.in ? 'Bạn đã tắt nhắc lịch.' : '<a href="#tk">Đăng nhập</a> để nhận nhắc ngày giỗ và việc họ của riêng bạn.') : nx ? `Sắp tới: <b>${esc(nx.title)}</b> · ${rel(nx.d).toLowerCase()}${nx.kind === 'gio' ? ` (${esc(nx.sub.split(' · ')[0].toLowerCase())})` : ''}` : 'Không có ngày giỗ hay việc họ nào trong 30 ngày tới.'}</div>
   <div class="st3"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>còn sống</span></div></div>`;
   $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
@@ -420,6 +421,16 @@ function drawNews() {
 function itemLi(o, showDate) {
   return `<div class="li"><span class="k ${o.kind}"></span><div><b>${esc(o.title)}</b><small>${esc(o.sub || '')}${showDate ? ` · ${WD[o.d.getDay()]} ${dmy(o.k)}` : ''}</small></div>${showDate ? `<span class="when">${rel(o.d)}</span>` : ''}${o.rem ? `<button class="b s" type="button" data-re="${esc(o.rem)}">Sửa</button>` : ''}</div>`;
 }
+const dinfo = (d) => Lunar.dayInfo(d.getDate(), d.getMonth() + 1, d.getFullYear());
+function goodBox(d) {
+  const x = dinfo(d), cls = x.score >= 1 ? 'g' : x.score < 0 ? 'x' : '';
+  return `<div class="tx"><div class="vd"><b>${x.verdict}</b><span class="tag ${x.hoang ? 'g' : 'x'}">${x.hoang ? 'Hoàng đạo' : 'Hắc đạo'} · ${esc(x.than)}</span><span class="tag ${x.trucQ > 0 ? 'g' : x.trucQ < 0 ? 'x' : ''}">Trực ${esc(x.truc)}</span></div>
+  <dl><dt>Ngày</dt><dd>${esc(x.day)}, tháng ${esc(x.month)}, năm ${esc(x.year)}</dd>
+  <dt>Giờ tốt</dt><dd class="hrs">${x.hours.map((h) => `<span>${esc(h.chi)} ${esc(h.time)}</span>`).join('')}</dd>
+  <dt>Tuổi xung</dt><dd>${x.xung.map(esc).join(', ')}</dd>
+  ${x.warn.length ? `<dt>Lưu ý</dt><dd class="warn">${x.warn.map(esc).join(', ')}: kiêng khởi sự việc lớn</dd>` : ''}</dl>
+  <p class="mute" style="margin:8px 0 0;font-size:13px">Theo lịch vạn niên dân gian, chỉ để tham khảo.</p></div>`;
+}
 function drawCal() {
   const t = today0();
   if (!S.cal) S.cal = { y: t.getFullYear(), m: t.getMonth() };
@@ -431,12 +442,13 @@ function drawCal() {
   let h = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => `<div class="wd">${d}</div>`).join('');
   for (let i = 0; i < 42; i++) {
     const d = addD(start, i), k = ymd(d), L = lun(d), its = by[k] || [];
-    const kinds = [...new Set(its.map((o) => o.kind))];
-    h += `<button type="button" data-day="${k}" class="${d.getMonth() !== m ? 'o' : ''} ${k === ymd(t) ? 't' : ''} ${k === S.calSel ? 's' : ''} ${L.d === 1 || L.d === 15 ? 'r' : ''}" aria-label="${dmy(k)}, ${L.d}/${L.m} âm lịch${its.length ? ', ' + its.length + ' việc' : ''}"><b>${d.getDate()}</b><span>${L.d === 1 ? L.d + '/' + L.m : L.d}</span>${kinds.length ? `<i>${kinds.map((x) => `<u class="${x}"></u>`).join('')}</i>` : ''}</button>`;
+    const kinds = [...new Set(its.map((o) => o.kind))], sc = dinfo(d).score;
+    h += `<button type="button" data-day="${k}" class="${d.getMonth() !== m ? 'o' : ''} ${k === ymd(t) ? 't' : ''} ${k === S.calSel ? 's' : ''} ${L.d === 1 || L.d === 15 ? 'r' : ''}" aria-label="${dmy(k)}, ${L.d}/${L.m} âm lịch${its.length ? ', ' + its.length + ' việc' : ''}"><b>${d.getDate()}</b><span>${L.d === 1 ? L.d + '/' + L.m : L.d}</span>${sc >= 2 ? '<em class="g"></em>' : sc < 0 ? '<em class="x"></em>' : ''}${kinds.length ? `<i>${kinds.map((x) => `<u class="${x}"></u>`).join('')}</i>` : ''}</button>`;
   }
   $('mon').innerHTML = h;
   const sd = pDate(S.calSel), SL = lun(sd);
   $('dTitle').textContent = `${WD[sd.getDay()]} ${dmy(S.calSel)} · ${SL.d}/${SL.m}${SL.leap ? ' nhuận' : ''} âm lịch`;
+  $('dGood').innerHTML = goodBox(sd);
   const di = occ(sd, 1);
   $('dayList').innerHTML = di.length ? di.map((o) => itemLi(o)).join('') : '<div class="empty">Không có việc gì trong ngày này.</div>';
   for (const id of ['upc', 'mine', 'mineNote', 'ics', 'addRemDay']) $(id).hidden = !S.can.remind;
