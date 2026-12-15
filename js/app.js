@@ -43,7 +43,7 @@ const SUBS = [['ca', 'Cá nhân'], ['tv', 'Thành viên'], ['vt', 'Vai trò, ph�
 /* ================= state ================= */
 const S = {
   d: Object.fromEntries(COLS.map((c) => [c, {}])), meta: {}, mine: {}, loaded: false,
-  view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: 1, focus: null,
+  view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: +store.get('gp-z', 1) || 1, fs: +store.get('gp-fs', 1) || 1, focus: null,
   layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: '', tkTab: 'in', sub: 'ca', mf: 'pend', preview: '',
   who: { uid: '', owner: false, canW: false, canA: false, out: false }, role: 'guest', perm: {},
   can: { w: true, a: true }, uid: null, names: {}, pk: 'all', cal: null, calSel: ymd(today0()),
@@ -262,6 +262,7 @@ function draw() {
   computePerms();
   const site = siteCfg();
   document.documentElement.dataset.skin = curSkin();
+  if (S.in && prefs().fs && prefs().fs !== S.fs && !S.fsSynced) { S.fsSynced = 1; S.fs = prefs().fs; store.set('gp-fs', S.fs); applyFs(); }
   if (!S.layout) S.layout = site.layout || 'v';
   const seeMap = { cay: 'seeTree', tin: 'seeNews', lich: 'seeCal', quy: 'seeFund' };
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
@@ -352,8 +353,7 @@ function drawTree() {
     const by = {}; for (const id of set) { const p = P()[id], g = gen(p); (by[g] = by[g] || []).push(p); }
     tr.innerHTML = Object.keys(by).sort((a, b) => a - b).map((g) => `<div class="gen"><h3>Đời ${g}<small>${by[g].length} người</small></h3><div class="ws">${by[g].sort((a, b) => chain(a.id).reverse().join().localeCompare(chain(b.id).reverse().join()) || byOrder(a, b)).map((p) => `<div class="cp">${card(p)}${spouses(p.id).map((s) => '<i class="lk"></i>' + card(s, 1)).join('')}</div>`).join('')}</div></div>`).join('');
   } else tr.innerHTML = `<ul>${rs.map(node).join('')}</ul>`;
-  tr.style.zoom = L === 'v' || L === 'h' ? S.z : 1;
-  $('zm').hidden = !(L === 'v' || L === 'h');
+  tr.style.zoom = S.z * S.fs;
   $('zr').textContent = Math.round(S.z * 100) + '%';
   $('hits').textContent = S.q ? (S.hits.length ? `${S.hi >= 0 ? S.hi + 1 + '/' : ''}${S.hits.length} kết quả` : 'Không thấy') : '';
   panel();
@@ -534,6 +534,7 @@ function personOpts(sel, blank) {
   return `<option value="">${blank}</option>` + ps.map((p) => `<option value="${esc(p.id)}"${p.id === sel ? ' selected' : ''}>${esc(p.name)}${p.born ? ' (' + esc(p.born) + ')' : ''} · đời ${gen(p)}</option>`).join('');
 }
 function drawMore() {
+  $('fsSeg').innerHTML = FS.map(([v, l]) => `<button type="button" data-fs="${v}" class="${S.fs === v ? 'on' : ''}" style="font-size:${Math.round(15 * v)}px">${l}</button>`).join('');
   $('skins').innerHTML = SKINS.map(([k, n, c]) => `<button type="button" data-skin="${k}" class="${curSkin() === k ? 'on' : ''}"><div class="sw" style="background:${c[0]}">${c.slice(1).map((x) => `<u style="background:${x}"></u>`).join('')}</div><span>${n}</span></button>`).join('');
   const ae = document.activeElement;
   const subs = SUBS.filter(([k]) => k === 'ca' || S.can.users);
@@ -959,7 +960,7 @@ $('v-cay').addEventListener('click', (e) => {
   const l = e.target.closest('[data-l]');
   if (l) { S.layout = l.dataset.l; store.set('gp-layout', S.layout); S.centered = false; $('vp').scrollLeft = 0; $('vp').scrollTop = 0; render(); return; }
   const z = e.target.closest('[data-z]');
-  if (z) { const d = +z.dataset.z; S.z = d ? Math.min(2, Math.max(0.3, Math.round((S.z + d * 0.1) * 10) / 10)) : 1; render(); return; }
+  if (z) { const d = z.dataset.z; if (d === 'f') fitZoom(); else setZoom(+d ? S.z * (+d > 0 ? 1.2 : 1 / 1.2) : 1); return; }
   const go = e.target.closest('#pn [data-go]');
   if (go) { S.sel = go.dataset.go; reveal(S.sel); return; }
   const a = e.target.closest('#pn [data-a]');
@@ -974,6 +975,49 @@ $('q').addEventListener('input', () => {
 });
 $('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && S.hits.length) { e.preventDefault(); S.hi = (S.hi + 1) % S.hits.length; S.sel = S.hits[S.hi]; reveal(S.sel); } });
 let dr = null; const vp = $('vp');
+/* phóng to, thu nhỏ phả đồ: nút, Ctrl + lăn chuột, chụm hai ngón */
+function setZoom(z, cx, cy) {
+  const z0 = S.z * S.fs, r = vp.getBoundingClientRect();
+  z = Math.min(3, Math.max(0.25, Math.round(z * 100) / 100));
+  if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
+  const px = (vp.scrollLeft + cx) / z0, py = (vp.scrollTop + cy) / z0;
+  S.z = z; store.set('gp-z', z);
+  $('tree').style.zoom = z * S.fs; $('zr').textContent = Math.round(z * 100) + '%';
+  vp.scrollLeft = px * z * S.fs - cx; vp.scrollTop = py * z * S.fs - cy;
+}
+function fitZoom() {
+  const ns = [...$('tree').querySelectorAll('.nd, .pk, .gen')]; if (!ns.length) return;
+  let l = Infinity, r = -Infinity; for (const n of ns) { const b = n.getBoundingClientRect(); l = Math.min(l, b.left); r = Math.max(r, b.right); }
+  const cw = vp.clientWidth - 24, w = r - l;
+  if (w > 0) setZoom(Math.min(1.5, S.z * cw / w));
+  requestAnimationFrame(() => { let l2 = Infinity; for (const n of ns) l2 = Math.min(l2, n.getBoundingClientRect().left); vp.scrollLeft += l2 - vp.getBoundingClientRect().left - 12; vp.scrollTop = 0; });
+}
+vp.addEventListener('wheel', (e) => {
+  if (!e.ctrlKey && !e.metaKey) return;
+  e.preventDefault(); const r = vp.getBoundingClientRect();
+  setZoom(S.z * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+let pin = null;
+const tdist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+vp.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { const r = vp.getBoundingClientRect(); pin = { d: tdist(e.touches), z: S.z, x: (e.touches[0].clientX + e.touches[1].clientX) / 2 - r.left, y: (e.touches[0].clientY + e.touches[1].clientY) / 2 - r.top }; } }, { passive: true });
+vp.addEventListener('touchmove', (e) => { if (pin && e.touches.length === 2) { e.preventDefault(); setZoom(pin.z * tdist(e.touches) / pin.d, pin.x, pin.y); } }, { passive: false });
+vp.addEventListener('touchend', (e) => { if (e.touches.length < 2) pin = null; });
+vp.addEventListener('gesturestart', (e) => e.preventDefault());
+
+/* cỡ chữ cho người lớn tuổi */
+const FS = [[1, 'Vừa'], [1.15, 'Lớn'], [1.3, 'Rất lớn'], [1.5, 'Cực lớn']];
+function applyFs() {
+  document.documentElement.style.setProperty('--fs', S.fs);
+  const lb = (FS.find((x) => x[0] === S.fs) || FS[0])[1];
+  $('fsB').title = 'Cỡ chữ: ' + lb; $('fsB').setAttribute('aria-label', 'Cỡ chữ: ' + lb + '. Bấm để đổi');
+}
+function setFs(v, say) {
+  S.fs = v; store.set('gp-fs', v); applyFs(); render();
+  if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', fs: v }).catch(() => {});
+  if (say) toast('Cỡ chữ: ' + (FS.find((x) => x[0] === v) || FS[0])[1]);
+}
+$('fsB').addEventListener('click', () => { const i = FS.findIndex((x) => x[0] === S.fs); setFs(FS[(i + 1) % FS.length][0], 1); });
+applyFs();
 vp.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.target.closest('button')) return; dr = { x: e.clientX, y: e.clientY, l: vp.scrollLeft, t: vp.scrollTop }; vp.classList.add('drag'); });
 addEventListener('pointermove', (e) => { if (!dr) return; vp.scrollLeft = dr.l - (e.clientX - dr.x); vp.scrollTop = dr.t - (e.clientY - dr.y); });
 addEventListener('pointerup', () => { dr = null; vp.classList.remove('drag'); });
@@ -1023,7 +1067,7 @@ for (const id of ['lf', 'lt', 'ly']) $(id).addEventListener('change', drawLedger
 $('lq').addEventListener('input', drawLedger);
 $('csv').addEventListener('click', () => saveFile('so-quy-dong-ho.csv', csvText()));
 
-$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
+$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const fz = e.target.closest('[data-fs]'); if (fz) setFs(+fz.dataset.fs); const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
 $('k1').addEventListener('change', drawKin); $('k2').addEventListener('change', drawKin);
 $('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Phạm Khang' }, { k: 'branch', l: 'Chi, ngành', w: 1, ph: 'vd. Chi II - Ngành II' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], { ...S.meta, family: fam(), branch: br() }, (v) => act(() => api.meta(v), 'Đã lưu')));
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify({ meta: S.meta, ...Object.fromEntries(COLS.map((c) => [c, Object.values(S.d[c])])) }, null, 1)); toast('Đã sao chép toàn bộ dữ liệu'); } catch { toast('Trình duyệt không cho sao chép'); } });
