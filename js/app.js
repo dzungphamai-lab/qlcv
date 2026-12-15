@@ -106,6 +106,10 @@ async function act(fn, okMsg) {
   }
 }
 
+/* ================= dòng họ ================= */
+const fam = () => (S.meta && S.meta.family) || 'Phạm Khang';
+const br = () => (S.meta && S.meta.branch != null && S.meta.branch !== '' ? S.meta.branch : 'Chi II - Ngành II');
+
 /* ================= roles & permissions ================= */
 const cfg = (id) => (S.d.config[id] || {});
 const remCfg = () => ({ ...DEFREM, ...cfg('remind') });
@@ -264,8 +268,9 @@ function draw() {
   for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
   drawAcct();
   const m = S.meta || {};
-  $('ttl').textContent = 'Gia phả ' + (m.family || 'dòng họ');
-  $('sub').textContent = m.origin || 'Gia phả online';
+  $('ttl').textContent = 'Gia phả họ ' + fam();
+  $('sub').textContent = [br(), m.origin].filter(Boolean).join(' · ');
+  document.title = 'Gia phả họ ' + fam() + (br() ? ' - ' + br() : '');
   const t = today0(), L = lun(t);
   $('today').innerHTML = `<b>${L.d}/${L.m} âm lịch</b><span>Năm ${esc(Lunar.canChi(L.y))} · ${WD[t.getDay()]} ${dmy(ymd(t))}</span>`;
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view);
@@ -286,7 +291,7 @@ const MON = ['Giêng', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Ch�
 const WDF = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 function drawHome() {
   const m = S.meta || {}, t = today0(), L = lun(t), st = stats();
-  $('plq').textContent = m.family ? 'Họ ' + m.family : 'Dòng họ';
+  $('plq').textContent = 'Họ ' + fam(); $('plqS').textContent = br() ? 'Từ đường · ' + br() : 'Từ đường';
   const who = S.in ? myName() : '';
   $('cap').innerHTML = (who ? `<b class="hi">Kính chào ${esc(who)}${S.me && P()[S.me] ? ` · đời thứ ${gen(P()[S.me])}` : ''}</b><br>` : '') + (m.origin ? `<b>Quê quán:</b> ${esc(m.origin)}` : 'Nơi con cháu cùng xem phả đồ, nhớ ngày giỗ và theo dõi việc họ.');
   const up = S.perm.remind ? remindOcc(t, 30) : [], nx = up[0];
@@ -398,7 +403,7 @@ function actCard(a) {
 }
 function drawNews() {
   const st = stats(), m = S.meta || {};
-  $('hero').innerHTML = `<div class="card"><h2>${esc(m.family ? 'Dòng họ ' + m.family : 'Dòng họ chúng ta')}</h2><p style="margin:8px 0 0;white-space:pre-wrap">${esc(m.intro || 'Nơi con cháu trong họ cùng xem phả đồ, theo dõi ngày giỗ, đọc thông báo và minh bạch các khoản đóng góp.')}</p>${m.origin ? `<p style="margin:10px 0 0"><b style="color:var(--ac)">Quê quán:</b> ${esc(m.origin)}</p>` : ''}</div>
+  $('hero').innerHTML = `<div class="card"><h2>${esc('Dòng họ ' + fam())}</h2>${br() ? `<p style="margin:4px 0 0;font-weight:600;color:var(--ac)">${esc(br())}</p>` : ''}<p style="margin:8px 0 0;white-space:pre-wrap">${esc(m.intro || 'Nơi con cháu trong họ cùng xem phả đồ, theo dõi ngày giỗ, đọc thông báo và minh bạch các khoản đóng góp.')}</p>${m.origin ? `<p style="margin:10px 0 0"><b style="color:var(--ac)">Quê quán:</b> ${esc(m.origin)}</p>` : ''}</div>
   <div class="stats"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>người còn sống</span></div><div><b>${Object.values(S.d.posts).length}</b><span>tin đã đăng</span></div></div>`;
   const open = Object.values(S.d.acts).filter((a) => a.status !== 'closed').sort((a, b) => String(b.start).localeCompare(String(a.start)));
   $('openActs').innerHTML = open.length && S.perm.seeFund ? `<div class="h2"><h2>Đang vận động đóng góp</h2><a class="b s" href="#quy">Xem quỹ họ</a></div><div class="grid">${open.slice(0, 3).map(actCard).join('')}</div>` : '';
@@ -544,7 +549,7 @@ function drawMore() {
   const mx = Math.max(1, ...Object.values(by).map((x) => x.n));
   $('gstat').innerHTML = Object.keys(by).length ? Object.keys(by).sort((a, b) => a - b).map((g) => `<div class="gbar"><span>Đời ${g}</span><div class="bar" title="${by[g].m} nam, ${by[g].f} nữ"><i style="width:${by[g].n / mx * 100}%"></i></div><b>${by[g].n}</b></div>`).join('') + `<p class="mute" style="margin:10px 0 0;font-size:14px">Tính cả dâu, rể. ${Object.values(P()).filter((p) => p.gender === 'f').length} nữ, ${Object.values(P()).filter((p) => p.gender !== 'f').length} nam.</p>` : '<p class="mute" style="margin:0">Chưa có dữ liệu.</p>';
   const m = S.meta || {};
-  $('metaBox').innerHTML = `<dl style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0"><dt class="mute">Dòng họ</dt><dd style="margin:0">${esc(m.family || 'Chưa ghi')}</dd><dt class="mute">Quê quán</dt><dd style="margin:0">${esc(m.origin || 'Chưa ghi')}</dd><dt class="mute">Lời giới thiệu</dt><dd style="margin:0;white-space:pre-wrap">${esc(m.intro || 'Chưa ghi')}</dd></dl>`;
+  $('metaBox').innerHTML = `<dl style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0"><dt class="mute">Dòng họ</dt><dd style="margin:0">${esc(fam())}</dd><dt class="mute">Chi, ngành</dt><dd style="margin:0">${esc(br() || 'Chưa ghi')}</dd><dt class="mute">Quê quán</dt><dd style="margin:0">${esc(m.origin || 'Chưa ghi')}</dd><dt class="mute">Lời giới thiệu</dt><dd style="margin:0;white-space:pre-wrap">${esc(m.intro || 'Chưa ghi')}</dd></dl>`;
 }
 function drawKin() {
   const a = $('k1').value, b = $('k2').value, A = P()[a], B = P()[b];
@@ -670,7 +675,7 @@ function drawRemCfg() {
 }
 function drawSiteCfg() {
   const m = S.meta || {};
-  $('metaBox').innerHTML = `<dl class="kv"><dt>Dòng họ</dt><dd>${esc(m.family || 'Chưa ghi')}</dd><dt>Quê quán</dt><dd>${esc(m.origin || 'Chưa ghi')}</dd><dt>Lời giới thiệu</dt><dd style="white-space:pre-wrap">${esc(m.intro || 'Chưa ghi')}</dd></dl>`;
+  $('metaBox').innerHTML = `<dl class="kv"><dt>Dòng họ</dt><dd>${esc(fam())}</dd><dt>Chi, ngành</dt><dd>${esc(br() || 'Chưa ghi')}</dd><dt>Quê quán</dt><dd>${esc(m.origin || 'Chưa ghi')}</dd><dt>Lời giới thiệu</dt><dd style="white-space:pre-wrap">${esc(m.intro || 'Chưa ghi')}</dd></dl>`;
   const legacy = Object.values(P()).filter((p) => p.phone || p.place).length;
   $('migC').hidden = !legacy; $('migC').textContent = `Bảo mật điện thoại, nơi ở của ${legacy} người`;
   if (siteDirty) return;
@@ -918,7 +923,7 @@ async function saveFile(name, data) {
 function icsText() {
   const e = (s) => String(s || '').replace(/[\\;,]/g, (c) => '\\' + c).replace(/\n/g, '\\n');
   const f = (d) => ymd(d).replace(/-/g, ''), now = new Date(), st = `${f(now)}T000000Z`;
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gia pha online//VI', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + e('Gia phả ' + (S.meta.family || 'dòng họ'))];
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gia pha online//VI', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + e('Gia phả họ ' + fam())];
   for (const o of occ(today0(), 730)) L.push('BEGIN:VEVENT', `UID:${o.k}-${o.kind}-${o.pid || o.post || o.act || o.rem}@giapha`, 'DTSTAMP:' + st, 'DTSTART;VALUE=DATE:' + f(o.d), 'DTEND;VALUE=DATE:' + f(addD(o.d, 1)), 'SUMMARY:' + e(o.title), 'DESCRIPTION:' + e(o.sub), 'BEGIN:VALARM', (() => { const n = +remCfg().lead || 0; return n >= 0 ? `TRIGGER:-PT${n}H` : `TRIGGER:PT${-n}H`; })(), 'ACTION:DISPLAY', 'DESCRIPTION:' + e(o.title), 'END:VALARM', 'END:VEVENT');
   L.push('END:VCALENDAR');
   return L.join('\r\n');
@@ -1020,7 +1025,7 @@ $('csv').addEventListener('click', () => saveFile('so-quy-dong-ho.csv', csvText(
 
 $('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
 $('k1').addEventListener('change', drawKin); $('k2').addEventListener('change', drawKin);
-$('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Nguyễn Văn' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], S.meta, (v) => act(() => api.meta(v), 'Đã lưu')));
+$('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Phạm Khang' }, { k: 'branch', l: 'Chi, ngành', w: 1, ph: 'vd. Chi II - Ngành II' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], { ...S.meta, family: fam(), branch: br() }, (v) => act(() => api.meta(v), 'Đã lưu')));
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify({ meta: S.meta, ...Object.fromEntries(COLS.map((c) => [c, Object.values(S.d[c])])) }, null, 1)); toast('Đã sao chép toàn bộ dữ liệu'); } catch { toast('Trình duyệt không cho sao chép'); } });
 $('imp').addEventListener('change', async () => {
   const f = $('imp').files[0]; $('imp').value = ''; if (!f) return;
@@ -1032,7 +1037,7 @@ $('imp').addEventListener('change', async () => {
         if (!Array.isArray(plan[c]) || !S.can.users) continue;
         for (const o of plan[c]) if (o && typeof o.id === 'string' && /^[A-Za-z0-9_\-.~:@+]{1,100}$/.test(o.id)) { await api.put(c, o); n++; }
       }
-      if (plan.meta && S.can.users) await api.meta({ family: String(plan.meta.family || ''), origin: String(plan.meta.origin || ''), intro: String(plan.meta.intro || '') });
+      if (plan.meta && S.can.users) await api.meta({ family: String(plan.meta.family || ''), branch: String(plan.meta.branch || ''), origin: String(plan.meta.origin || ''), intro: String(plan.meta.intro || '') });
     });
     toast(`Đã nhập ${n} mục`);
   } catch { toast('Tệp không đúng định dạng gia phả'); }
