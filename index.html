@@ -155,7 +155,6 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tree.h .tg{margin-left:4px}
 /* card */
 .tree .nd{width:200px;min-width:0;max-width:none}
-.tree.t{width:max-content}.tree.t svg{display:block}.tree.t .pb{cursor:pointer}.tree.t .pb:hover rect:first-of-type{filter:brightness(1.12)}
 .nd{display:flex;align-items:center;gap:10px;min-width:150px;max-width:210px;padding:8px 12px 8px 8px;border-radius:var(--r);border:1.5px solid var(--mb);background:var(--m);text-align:left;line-height:1.25;color:var(--ink)}
 .nd.f{background:var(--f);border-color:var(--fb)}
 .nd .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;background:var(--bg);border:1.5px solid currentColor;color:var(--mute);overflow:hidden}
@@ -456,9 +455,8 @@ dialog .hint{grid-column:1/-1;margin:-4px 0 0;font-size:14px;color:var(--mute)}
       <button class="b p" id="addRoot" type="button" aria-label="Thêm thủy tổ">+<span> Thêm thủy tổ</span></button>
       <span id="hits"></span>
       <div class="seg" id="lay" role="group" aria-label="Cách hiển thị">
-        <button type="button" data-l="v">Dọc</button><button type="button" data-l="h">Ngang</button><button type="button" data-l="pk">Phả ký</button><button type="button" data-l="g">Theo đời</button><button type="button" data-l="t">Tranh</button>
+        <button type="button" data-l="v">Dọc</button><button type="button" data-l="h">Ngang</button><button type="button" data-l="pk">Phả ký</button><button type="button" data-l="g">Theo đời</button>
       </div>
-      <button class="b" id="dlPoster" type="button" hidden>Tải ảnh</button>
       <div class="seg" id="zm"><button type="button" data-z="-1" aria-label="Thu nhỏ phả đồ">−</button><button type="button" data-z="0" id="zr" title="Về 100%">100%</button><button type="button" data-z="1" aria-label="Phóng to phả đồ">+</button><button type="button" data-z="f" title="Vừa khung màn hình" aria-label="Vừa khung màn hình"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
     </div>
     <div id="crumb" hidden></div>
@@ -585,7 +583,6 @@ dialog .hint{grid-column:1/-1;margin:-4px 0 0;font-size:14px;color:var(--mute)}
 <div id="toast" hidden><span id="tt"></span><button id="tu" type="button">Hoàn tác</button></div>
 
 <script src="js/lunar.js"></script>
-<script src="js/poster.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script src="js/app.js"></script>
 </body>
