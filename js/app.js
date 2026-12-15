@@ -97,6 +97,53 @@ function cloudMine(db, id) {
   col.onSnapshot((s) => { const o = {}; for (const x of s.docs) { const v = x.data(); if (v) o[x.id] = { ...v, id: x.id }; } S.mine = o; render(); }, () => {});
   return { put: (o) => col.doc(o.id).set(o), del: (id2) => col.doc(id2).delete() };
 }
+/* ===== máy chủ riêng của dòng họ (Cloudflare): đăng nhập bằng tên + mật khẩu ===== */
+async function srvFetch(path, opt = {}) {
+  const r = await fetch('/api' + path, { credentials: 'same-origin', ...opt, headers: { 'content-type': 'application/json' } });
+  let j = {}; try { j = await r.json(); } catch {}
+  if (!r.ok) throw { code: j.code || 'server', message: j.message || 'Lỗi máy chủ (' + r.status + ')' };
+  return j;
+}
+function srvWho(m) {
+  m = m || {}; S.srvMe = m;
+  const u = m.uid && !m.must ? m.uid : '';
+  S.who = { uid: u, owner: !!u && m.role === 'admin', canW: !!u, canA: !!u, out: false }; S.uid = u;
+  store.set('gp-login', u);
+}
+async function srvLoad() {
+  try {
+    const j = await srvFetch('/data');
+    for (const c of COLS) S.d[c] = (j.data && j.data[c]) || {};
+    S.meta = j.meta || {}; S.mine = j.mine || {}; S.srvUsers = j.users || {};
+    for (const [u, x] of Object.entries(S.srvUsers)) S.names[u] = x.name || u;
+    srvWho(j.me); S.loaded = true; render();
+  } catch (e) { if (!S.loaded) { S.loaded = true; $('mode').textContent = 'Chưa tải được dữ liệu: ' + (e.message || 'lỗi mạng'); render(); } }
+}
+async function srvProbe() {
+  if (!/^https?:$/.test(location.protocol)) return false;
+  try { const r = await fetch('/api/me', { credentials: 'same-origin' }); return r.ok && /json/.test(r.headers.get('content-type') || ''); } catch { return false; }
+}
+function srvApi() {
+  const w = async (p, o) => { await srvFetch(p, o); await srvLoad(); };
+  setInterval(() => { if (!document.hidden) srvLoad(); }, 30000);
+  addEventListener('visibilitychange', () => { if (!document.hidden) srvLoad(); });
+  return {
+    put: (c, o) => w('/doc', { method: 'PUT', body: JSON.stringify({ col: c, id: o.id, data: o }) }),
+    del: (c, id) => w(`/doc?col=${encodeURIComponent(c)}&id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    meta: (m) => w('/doc', { method: 'PUT', body: JSON.stringify({ col: 'meta', id: 'info', data: m }) })
+  };
+}
+function srvMine() {
+  const w = async (p, o) => { await srvFetch(p, o); await srvLoad(); };
+  return { put: (o) => w('/mine', { method: 'PUT', body: JSON.stringify({ id: o.id, data: o }) }), del: (id) => w('/mine?id=' + encodeURIComponent(id), { method: 'DELETE' }) };
+}
+const srvUname = (name) => { const w = norm(name).replace(/[^a-z ]/g, '').split(/\s+/).filter(Boolean); return w.length ? w[w.length - 1] + w.slice(0, -1).map((x) => x[0]).join('') : ''; };
+const pwForm = (first) => `<form class="frm" id="pwF"><h3 style="grid-column:1/-1;font-size:20px">${first ? 'Đổi mật khẩu lần đầu' : 'Đổi mật khẩu'}</h3>
+  ${first ? '<p style="grid-column:1/-1;margin:0">Bạn đang dùng mật khẩu mặc định. Hãy đặt mật khẩu mới (ít nhất 6 ký tự) trước khi dùng các chức năng của thành viên.</p>' : ''}
+  <label class="w">Mật khẩu hiện tại<input id="pw-o" type="password" autocomplete="current-password" required></label>
+  <label>Mật khẩu mới<input id="pw-n" type="password" minlength="6" autocomplete="new-password" required></label>
+  <label>Nhập lại mật khẩu mới<input id="pw-n2" type="password" minlength="6" autocomplete="new-password" required></label>
+  <div class="row" style="grid-column:1/-1;justify-content:flex-end">${first ? '<button class="b" type="button" id="srvOut">Đăng xuất</button>' : ''}<button class="b p" type="submit">Lưu mật khẩu mới</button></div></form>`;
 async function act(fn, okMsg) {
   try { await fn(); if (okMsg) toast(okMsg); return true; }
   catch (e) {
@@ -620,7 +667,20 @@ function drawAcctPage() {
       <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Trưởng họ đặt khung chung (báo trước ${remCfg().alertDays} ngày, danh sách ${remCfg().upDays} ngày). "Chỉ tổ tiên trực hệ" cần bạn đã chọn mình trong phả đồ. Giao diện bạn chọn ở mục Thêm cũng được nhớ theo tài khoản.</p>
       <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">Lưu</button></div></form></div>`;
     }
+    if (S.mode === 'srv') h += `<div class="h2"><h2>Mật khẩu</h2></div><div class="card">${pwForm(false)}</div>`;
     if (real === 'admin') h += `<div class="h2"><h2>Xem thử trang như</h2></div><div class="card"><div class="row"><select class="q" id="pv">${ROLES.map(([k, l]) => `<option value="${k === 'admin' ? '' : k}"${(S.preview || '') === (k === 'admin' ? '' : k) ? ' selected' : ''}>${l}</option>`).join('')}</select><span class="mute">Chỉ đổi cách hiển thị trên máy bạn, để kiểm tra mỗi nhóm thấy gì.</span></div></div>`;
+  } else if (S.mode === 'srv') {
+    if (S.srvMe && S.srvMe.must) {
+      $('tkWho').innerHTML = `<div class="who"><div class="ai">${esc((S.srvMe.name || '?').slice(0, 1).toUpperCase())}</div><div style="flex:1"><h3 style="font-size:24px">${esc(S.srvMe.name || S.srvMe.uid)}</h3><div class="mute">Tên đăng nhập: ${esc(S.srvMe.uid)}</div></div></div>`;
+      h = `<div class="card" style="margin-top:16px">${pwForm(true)}</div>`;
+    } else {
+      $('tkWho').innerHTML = `<div class="tkh"><h3>Đăng nhập gia phả</h3><p class="mute">Thành viên đăng nhập để nhận nhắc lịch riêng, ghi nhớ, xưng hô với từng người và xem sổ quỹ.</p></div>`;
+      h = `<div class="card tkc"><form class="frm" id="srvIn">
+        <label class="w">Tên đăng nhập<input id="si-u" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="vd. dungpt" required></label>
+        <label class="w">Mật khẩu<input id="si-p" type="password" autocomplete="current-password" required></label>
+        <div style="grid-column:1/-1"><button class="b p wide" type="submit">Đăng nhập</button></div>
+        <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Tài khoản do trưởng họ cấp. Tên đăng nhập là tên gọi viết liền không dấu, thêm chữ cái đầu của họ và tên đệm. Ví dụ Phạm Tuấn Dũng là <b>dungpt</b>. Lần đầu đăng nhập bằng mật khẩu <b>123456</b>, sau đó đổi mật khẩu riêng.</p></form>${contact}</div>${guestLink}`;
+    }
   } else {
     const st = memberState();
     $('tkWho').innerHTML = `<div class="tkh"><h3>Đăng nhập gia phả</h3><p class="mute">Thành viên đã được trưởng họ duyệt đăng nhập để nhận nhắc lịch riêng, ghi nhớ, xưng hô với từng người và xem sổ quỹ.</p>${steps(st === 'ok' ? 2 : st === 'pend' ? 1 : 0)}</div>`;
@@ -648,6 +708,7 @@ function drawAcctPage() {
   }
 }
 function drawMembers() {
+  $('addMem').textContent = S.mode === 'srv' ? 'Cấp tài khoản' : 'Thêm theo tài khoản';
   const ids = [...new Set([...Object.keys(S.d.members), ...Object.keys(S.d.roles)])];
   names(ids);
   const auto = siteCfg().autoApprove, q = norm($('mq').value);
@@ -657,11 +718,12 @@ function drawMembers() {
   $('mf').innerHTML = [['pend', `Chờ duyệt (${pendingCount()})`], ['all', `Tất cả (${ids.length})`]].map(([k, l]) => `<button type="button" data-mf="${k}" class="${S.mf === k ? 'on' : ''}">${l}</button>`).join('');
   $('mt').innerHTML = `<thead><tr><th>Tài khoản</th><th>Trong dòng họ</th><th>Điện thoại</th><th>Vai trò</th><th></th></tr></thead><tbody>${rows.map(({ id, m, r, pend }) => {
     const self = id === S.who.uid && S.who.owner, pp = P()[m.pid];
-    return `<tr><td><b>${esc(S.names[id] || 'Tài khoản')}</b>${m.at ? `<div class="mute" style="font-size:13px">Đăng ký ${esc(dmy(String(m.at).slice(0, 10)))}</div>` : ''}${m.last ? `<div class="mute" style="font-size:13px">Đăng nhập lần cuối ${esc(dmy(String(m.last).slice(0, 10)))}</div>` : ''}</td>
+    const su = S.mode === 'srv' ? (S.srvUsers || {})[id] : null;
+    return `<tr><td><b>${esc(S.names[id] || 'Tài khoản')}</b>${su ? `<div class="mute" style="font-size:13px">Tên đăng nhập: ${esc(id)}${su.must ? ' · chưa đổi mật khẩu' : ''}</div>` : ''}${m.at ? `<div class="mute" style="font-size:13px">Đăng ký ${esc(dmy(String(m.at).slice(0, 10)))}</div>` : ''}${m.last ? `<div class="mute" style="font-size:13px">Đăng nhập lần cuối ${esc(dmy(String(m.last).slice(0, 10)))}</div>` : ''}</td>
     <td>${esc(m.name || '')}${pp ? `<div class="mute" style="font-size:13px">${esc(pp.name)} · đời ${gen(pp)}</div>` : ''}${m.branch ? `<div class="mute" style="font-size:13px">${esc(m.branch)}</div>` : ''}${m.msg ? `<div style="font-size:14px;font-style:italic">“${esc(m.msg)}”</div>` : ''}</td>
     <td>${esc(m.phone || '')}</td>
     <td>${self ? '<span class="role">Chủ trang</span>' : `<select class="q" data-role="${esc(id)}" aria-label="Vai trò">${pend ? '<option value="">Chờ duyệt</option>' : ''}${ROLES.map(([k, l]) => `<option value="${k}"${r && r.role === k ? ' selected' : ''}${!r && !pend && k === 'member' ? ' selected' : ''}>${l}</option>`).join('')}</select>`}</td>
-    <td>${self ? '' : `<div class="row">${pend ? `<button class="b p s" type="button" data-ok-m="${esc(id)}">Duyệt</button>` : ''}<button class="b s d" type="button" data-del-m="${esc(id)}">Xóa</button></div>`}</td></tr>`;
+    <td>${self ? '' : `<div class="row">${pend ? `<button class="b p s" type="button" data-ok-m="${esc(id)}">Duyệt</button>` : ''}${su ? `<button class="b s" type="button" data-rs-m="${esc(id)}">Đặt lại mật khẩu</button>` : ''}<button class="b s d" type="button" data-del-m="${esc(id)}">Xóa</button></div>`}</td></tr>`;
   }).join('') || `<tr><td colspan="5" class="mute">${S.mf === 'pend' ? 'Không có ai đang chờ duyệt.' : 'Chưa có thành viên nào đăng ký.'}</td></tr>`}</tbody>`;
 }
 let mxDirty = false, remDirty = false, siteDirty = false;
@@ -705,6 +767,18 @@ function drawSiteCfg() {
   $('g-skin').value = c.skin || ''; $('g-layout').value = c.layout || '';
 }
 async function userSearch() {
+  if (S.mode === 'srv') {
+    sheet(`<form class="frm" id="nuF"><h3 style="grid-column:1/-1;font-size:22px">Cấp tài khoản mới</h3>
+      <label class="w">Người trong phả đồ<select id="nu-pid">${personOpts('', 'Chưa có trong phả đồ')}</select></label>
+      <label class="w">Họ và tên<input id="nu-name" maxlength="80" required></label>
+      <label>Tên đăng nhập<input id="nu-uid" maxlength="40" pattern="[a-z0-9]{2,40}" autocapitalize="none" required></label>
+      <label>Vai trò<select id="nu-role">${ROLES.filter(([k]) => k !== 'guest').map(([k, l]) => `<option value="${k}"${k === 'member' ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Mật khẩu ban đầu là 123456. Người dùng phải đổi mật khẩu ở lần đăng nhập đầu tiên.</p>
+      <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">Tạo tài khoản</button></div></form>`);
+    const fill = () => { const p = P()[$('nu-pid').value]; if (p) { $('nu-name').value = p.name; } $('nu-uid').value = srvUname($('nu-name').value); };
+    $('nu-pid').addEventListener('change', fill); $('nu-name').addEventListener('input', () => { $('nu-uid').value = srvUname($('nu-name').value); });
+    return;
+  }
   if (!userCap || !userCap.search) return toast('Chỉ dùng được khi trang chạy trên claude.ai.');
   sheet(`<h3 style="font-size:22px;margin-bottom:10px">Thêm thành viên theo tài khoản</h3><input class="q" id="us" type="search" placeholder="Gõ tên người cần thêm" style="width:100%"><div class="lst" id="usr" style="margin-top:10px"></div><p class="mute" style="font-size:14px">Chỉ tìm được người đã được chia sẻ trang hoặc cùng tổ chức với bạn.</p>`);
   const run = async () => {
@@ -1119,6 +1193,32 @@ $('imp').addEventListener('change', async () => {
 
 document.addEventListener('submit', (e) => {
   const f = e.target;
+  if (f.id === 'srvIn') {
+    e.preventDefault();
+    const u = $('si-u').value.trim().toLowerCase(), pw = $('si-p').value;
+    srvFetch('/login', { method: 'POST', body: JSON.stringify({ u, p: pw }) }).then(async (m) => {
+      await srvLoad();
+      if (m.must) { toast('Vui lòng đổi mật khẩu'); render(); return; }
+      toast('Kính chào ' + (m.name || u)); location.hash = S.back && S.back !== 'tk' ? S.back : 'home'; render();
+    }).catch((er) => toast(er.message || 'Không đăng nhập được'));
+    return;
+  }
+  if (f.id === 'pwF') {
+    e.preventDefault();
+    if ($('pw-n').value !== $('pw-n2').value) return toast('Hai lần nhập mật khẩu mới không khớp');
+    const first = !!(S.srvMe && S.srvMe.must);
+    srvFetch('/password', { method: 'POST', body: JSON.stringify({ op: $('pw-o').value, np: $('pw-n').value }) }).then(async () => {
+      await srvLoad(); f.reset(); toast('Đã đổi mật khẩu');
+      if (first) { location.hash = S.back && S.back !== 'tk' ? S.back : 'home'; render(); }
+    }).catch((er) => toast(er.message || 'Không đổi được mật khẩu'));
+    return;
+  }
+  if (f.id === 'nuF') {
+    e.preventDefault();
+    const o = { uid: $('nu-uid').value.trim().toLowerCase(), name: $('nu-name').value.trim(), pid: $('nu-pid').value, role: $('nu-role').value };
+    act(() => srvFetch('/users', { method: 'POST', body: JSON.stringify(o) }).then(srvLoad), `Đã tạo tài khoản ${o.uid}, mật khẩu 123456`).then((ok) => { if (ok) $('sheet').close(); });
+    return;
+  }
   if (f.id === 'regF') {
     e.preventDefault();
     const name = $('r-name').value.trim(); if (!name) return toast('Vui lòng điền họ tên');
@@ -1150,6 +1250,7 @@ $('saveRoles').addEventListener('click', () => {
 });
 $('mq').addEventListener('input', drawMembers);
 $('addMem').addEventListener('click', userSearch);
+document.addEventListener('click', (e) => { if (e.target.id === 'srvOut') act(() => srvFetch('/logout', { method: 'POST' }).then(srvLoad), 'Đã đăng xuất'); });
 $('v-them').addEventListener('change', (e) => {
   const id = e.target.dataset.role;
   if (id && e.target.value) act(() => api.put('roles', { id, role: e.target.value, at: new Date().toISOString(), by: S.who.uid }), 'Đã đổi vai trò');
@@ -1158,6 +1259,8 @@ $('v-them').addEventListener('click', async (e) => {
   let x;
   if ((x = e.target.closest('[data-mf]'))) { S.mf = x.dataset.mf; drawMembers(); }
   else if ((x = e.target.closest('[data-ok-m]'))) { const id = x.dataset.okM; act(() => api.put('roles', { id, role: 'member', at: new Date().toISOString(), by: S.who.uid }), 'Đã duyệt thành viên'); }
+  else if ((x = e.target.closest('[data-rs-m]'))) { const id = x.dataset.rsM; if (await ask(`Đặt lại mật khẩu của ${S.names[id] || id} về 123456? Người này sẽ phải đổi mật khẩu khi đăng nhập lại.`)) act(() => srvFetch('/users/reset', { method: 'POST', body: JSON.stringify({ uid: id }) }).then(srvLoad), 'Đã đặt lại mật khẩu về 123456'); }
+  else if ((x = e.target.closest('[data-del-m]')) && S.mode === 'srv') { const id = x.dataset.delM; if (await ask(`Xóa tài khoản ${id} (${S.names[id] || ''})? Người này không đăng nhập được nữa.`)) act(() => srvFetch('/users/delete', { method: 'POST', body: JSON.stringify({ uid: id }) }).then(srvLoad), 'Đã xóa tài khoản'); }
   else if ((x = e.target.closest('[data-del-m]'))) { const id = x.dataset.delM; if (await ask(`Xóa ${S.names[id] || (S.d.members[id] || {}).name || 'thành viên này'} khỏi danh sách? Người này trở thành khách.`)) act(async () => { if (S.d.members[id]) await api.del('members', id); if (S.d.roles[id]) await api.del('roles', id); }, 'Đã xóa thành viên'); }
   else if (e.target.id === 'migC') {
     const ps = Object.values(P()).filter((p) => p.phone || p.place);
@@ -1174,6 +1277,8 @@ $('v-tk').addEventListener('click', (e) => {
     store.set('gp-login', S.who.uid);
     const m = myMember(); if (m) api.put('members', { ...m, last: new Date().toISOString() }).catch(() => {});
     toast('Kính chào ' + (myName() || 'bạn')); location.hash = S.back && S.back !== 'tk' ? S.back : 'home'; render();
+  } else if (e.target.id === 'logout' && S.mode === 'srv') {
+    S.preview = ''; act(() => srvFetch('/logout', { method: 'POST' }).then(srvLoad), 'Đã đăng xuất');
   } else if (e.target.id === 'logout') {
     store.set('gp-login', ''); S.preview = ''; S.tkTab = 'in'; toast('Đã đăng xuất'); render();
   }
@@ -1210,6 +1315,10 @@ route();
     const no = async () => { throw { code: 'invalid_argument' }; };
     api = { put: no, del: no, meta: no }; mineApi = { put: no, del: no };
     $('mode').textContent = 'Chưa đăng nhập: không đọc được dữ liệu dòng họ.';
+  } else if (await srvProbe()) {
+    S.mode = 'srv'; api = srvApi(); mineApi = srvMine();
+    $('mode').textContent = 'Dữ liệu lưu chung trên máy chủ của dòng họ. Khách chỉ xem phả đồ và tin chung.';
+    await srvLoad();
   } else {
     S.mode = 'local'; S.who = { uid: 'local', owner: true, canW: true, canA: true, out: false }; S.uid = 'local';
     api = localApi(); mineApi = localMine();

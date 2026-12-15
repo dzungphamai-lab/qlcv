@@ -1,0 +1,16 @@
+name = "giapha-phamkhang"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+account_id = "664d459aa0b23f24f1b39868958b1c22"
+workers_dev = false
+preview_urls = false
+
+
+[[d1_databases]]
+binding = "DB"
+database_name = "giapha-phamkhang"
+database_id = "2a39e8a5-0228-49c2-95ab-17689ffb8f01"
+
+[[routes]]
+pattern = "giapha.dzungpt.id.vn"
+custom_domain = true

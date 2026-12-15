@@ -1,0 +1,7 @@
+src/site.js
+.wrangler/
+node_modules
+public/
+seed/seed.sql
+seed/data.json
+seed/accounts.json
