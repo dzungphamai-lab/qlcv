@@ -161,6 +161,53 @@ async function install() {
   else body = `<ol><li>Mở trang bằng <b>Chrome</b> (hoặc Edge, Cốc Cốc).</li><li>Bấm nút <b>⋮</b> ở góc trên bên phải.</li><li>Chọn <b>Cài đặt ứng dụng</b> hoặc <b>Thêm vào màn hình chính</b>, rồi bấm <b>Cài đặt</b>.</li></ol>`;
   sheet(`<div class="ios"><h3 style="font-size:22px">Cài gia phả lên máy</h3>${body}</div>`);
 }
+/* thông báo đẩy nhắc ngày giỗ (chỉ khi chạy trên máy chủ riêng) */
+S.push = '';
+const pushOk = () => S.mode === 'srv' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function pushRefresh() {
+  let st = 'unsupported';
+  if (pushOk()) {
+    try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); st = sub ? 'on' : Notification.permission === 'denied' ? 'denied' : 'off'; } catch { st = 'off'; }
+  } else if (S.mode === 'srv' && isIOS() && !standalone()) st = 'ios';
+  if (st !== S.push) { S.push = st; render(); }
+}
+function pushBox() {
+  if (S.mode !== 'srv') return '';
+  if (!S.push) pushRefresh();
+  const st = S.push, msg = {
+    on: '<p style="margin:0"><b>Đang bật.</b> Điện thoại sẽ báo lúc 7 giờ sáng hôm trước và trong ngày có giỗ hoặc việc họ, theo lựa chọn nhắc lịch ở trên.</p><div class="row" style="margin-top:10px"><button class="b" type="button" data-push="test">Gửi thử</button><button class="b d" type="button" data-push="off">Tắt thông báo</button></div>',
+    off: '<p style="margin:0">Nhận thông báo trên máy này lúc 7 giờ sáng hôm trước và trong ngày có giỗ hoặc việc họ, kể cả khi không mở trang.</p><div class="row" style="margin-top:10px"><button class="b p" type="button" data-push="on">Bật thông báo</button></div>',
+    denied: '<p style="margin:0">Bạn đã chặn thông báo của trang này. Mở cài đặt của trình duyệt (biểu tượng ổ khóa cạnh địa chỉ trang) và cho phép thông báo, rồi tải lại trang.</p>',
+    ios: '<p style="margin:0">Trên iPhone, iPad (iOS 16.4 trở lên), cần cài gia phả lên màn hình chính, rồi mở từ biểu tượng đó để bật thông báo.</p><div class="row" style="margin-top:10px"><button class="b p" type="button" data-inst="1">Hướng dẫn cài</button></div>',
+    unsupported: '<p style="margin:0">Trình duyệt này chưa hỗ trợ thông báo. Hãy dùng Chrome trên Android, hoặc cài app trên iPhone.</p>'
+  }[st] || '<p class="mute" style="margin:0">Đang kiểm tra…</p>';
+  return `<div class="h2"><h2>Thông báo trên điện thoại</h2></div><div class="card" id="pushC">${msg}</div>`;
+}
+async function pushSet(on) {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (on) {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { await pushRefresh(); return toast('Chưa được phép gửi thông báo'); }
+      const { key } = await srvFetch('/push/key');
+      const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), (c) => c.charCodeAt(0));
+      const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+      await srvFetch('/push/sub', { method: 'POST', body: JSON.stringify(sub.toJSON()) });
+      toast('Đã bật thông báo');
+    } else {
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { await srvFetch('/push/unsub', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(() => {}); await sub.unsubscribe(); }
+      toast('Đã tắt thông báo');
+    }
+  } catch (e) { toast('Không bật được thông báo: ' + (e.message || e)); }
+  await pushRefresh();
+}
+document.addEventListener('click', (e) => {
+  const x = e.target.closest('[data-push]'); if (!x) return;
+  const k = x.dataset.push;
+  if (k === 'test') srvFetch('/push/test', { method: 'POST' }).then((r) => toast(r.sent ? 'Đã gửi thử, kiểm tra thông báo trên máy' : 'Chưa gửi được, thử tắt rồi bật lại thông báo')).catch((er) => toast(er.message));
+  else pushSet(k === 'on');
+});
 function drawInstall() {
   const ok = canInstall();
   $('inst').hidden = !ok || store.get('gp-inst-x', 0) > Date.now();
@@ -692,6 +739,7 @@ function drawAcctPage() {
       <label class="c w"><input type="checkbox" id="p-act"${pf.act ? ' checked' : ''}> Nhắc hạn đóng góp</label>
       <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Trưởng họ đặt khung chung (báo trước ${remCfg().alertDays} ngày, danh sách ${remCfg().upDays} ngày). "Chỉ tổ tiên trực hệ" cần bạn đã chọn mình trong phả đồ. Giao diện bạn chọn ở mục Thêm cũng được nhớ theo tài khoản.</p>
       <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">Lưu</button></div></form></div>`;
+      h += pushBox();
     }
     if (S.mode === 'srv') h += `<div class="h2"><h2>Mật khẩu</h2></div><div class="card">${pwForm(false)}</div>`;
     if (real === 'admin') h += `<div class="h2"><h2>Xem thử trang như</h2></div><div class="card"><div class="row"><select class="q" id="pv">${ROLES.map(([k, l]) => `<option value="${k === 'admin' ? '' : k}"${(S.preview || '') === (k === 'admin' ? '' : k) ? ' selected' : ''}>${l}</option>`).join('')}</select><span class="mute">Chỉ đổi cách hiển thị trên máy bạn, để kiểm tra mỗi nhóm thấy gì.</span></div></div>`;
@@ -1305,7 +1353,7 @@ $('v-tk').addEventListener('click', (e) => {
     toast('Kính chào ' + (myName() || 'bạn')); location.hash = S.back && S.back !== 'tk' ? S.back : 'home'; render();
   } else if (e.target.id === 'logout' && S.mode === 'srv') {
     S.preview = ''; if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('logout');
-    act(() => srvFetch('/logout', { method: 'POST' }).then(srvLoad), 'Đã đăng xuất');
+    act(async () => { if (S.push === 'on') await pushSet(false); await srvFetch('/logout', { method: 'POST' }); await srvLoad(); }, 'Đã đăng xuất');
   } else if (e.target.id === 'logout') {
     store.set('gp-login', ''); S.preview = ''; S.tkTab = 'in'; toast('Đã đăng xuất'); render();
   }

@@ -1,5 +1,9 @@
 /* Máy chủ gia phả trên Cloudflare: phục vụ trang tĩnh và API dữ liệu, đăng nhập bằng tên + mật khẩu */
 import SITE from './site.js';
+import Lunar from './lunar.mjs';
+import { remindFor, vnToday } from './remind.js';
+import { sendPush, pubFromJwk, okEndpoint } from './push.js';
+const PUSH_SUB = 'https://giapha.dzungpt.id.vn';
 const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges', 'contacts', 'roles', 'members', 'config'];
 const MEMBER_READ = ['funds', 'acts', 'tx', 'pledges', 'contacts', 'roles'];
 const WRITE = {
@@ -132,6 +136,22 @@ async function api(req, env, url) {
     return json({ ok: true });
   }
 
+  /* thông báo đẩy */
+  if (p === '/push/key' && M === 'GET') return env.VAPID_JWK ? json({ key: pubFromJwk(JSON.parse(env.VAPID_JWK)) }) : err(503, 'unavailable', 'Chưa cấu hình thông báo');
+  if (p === '/push/sub' && M === 'POST') {
+    const b = await body(req), k = b.keys || {};
+    if (!okEndpoint(b.endpoint) || typeof k.p256dh !== 'string' || typeof k.auth !== 'string' || k.p256dh.length > 200 || k.auth.length > 100) return err(400, 'bad_request', 'Đăng ký thông báo không hợp lệ');
+    await env.DB.prepare('INSERT INTO push(endpoint,uid,p256dh,auth,at) VALUES(?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET uid=excluded.uid,p256dh=excluded.p256dh,auth=excluded.auth').bind(b.endpoint, s.uid, k.p256dh, k.auth, new Date().toISOString()).run();
+    return json({ ok: true });
+  }
+  if (p === '/push/unsub' && M === 'POST') { const b = await body(req); await env.DB.prepare('DELETE FROM push WHERE endpoint=? AND uid=?').bind(String(b.endpoint || ''), s.uid).run(); return json({ ok: true }); }
+  if (p === '/push/test' && M === 'POST') {
+    const subs = (await env.DB.prepare('SELECT * FROM push WHERE uid=?').bind(s.uid).all()).results;
+    const msg = (await remindPayload(env, s.uid, vnToday())) || { title: 'Gia phả họ Phạm Khang', body: 'Thông báo đã bật. Bạn sẽ được nhắc ngày giỗ và việc họ lúc 7 giờ sáng hôm trước và trong ngày.', url: '/#lich', tag: 'gp-test' };
+    const n = await pushTo(env, subs, msg);
+    return json({ ok: true, sent: n, total: subs.length });
+  }
+
   /* quản lý tài khoản: chỉ trưởng họ */
   if (p.startsWith('/users')) {
     if (s.role !== 'admin') return err(403, 'invalid_argument', 'Không có quyền');
@@ -166,7 +186,48 @@ async function api(req, env, url) {
   return err(404, 'not_found', 'Không có');
 }
 
+/* ===== nhắc lịch hằng ngày qua thông báo đẩy ===== */
+async function pushTo(env, subs, msg) {
+  if (!env.VAPID_JWK) return 0;
+  const jwk = JSON.parse(env.VAPID_JWK); let n = 0;
+  for (const sub of subs) {
+    try {
+      const st = await sendPush(sub, msg, jwk, PUSH_SUB);
+      if (st === 404 || st === 410) await env.DB.prepare('DELETE FROM push WHERE endpoint=?').bind(sub.endpoint).run();
+      else if (st >= 200 && st < 300) n++;
+    } catch {}
+  }
+  return n;
+}
+async function loadDocs(env) {
+  const D = { people: {}, posts: {}, acts: {}, config: {}, members: {}, roles: {} };
+  for (const { col, id, data } of (await env.DB.prepare("SELECT col,id,data FROM docs WHERE col IN ('people','posts','acts','config','members','roles')").all()).results) D[col][id] = { ...JSON.parse(data), id };
+  return D;
+}
+async function remindPayload(env, uid, today, D) {
+  D = D || await loadDocs(env);
+  const mine = (await env.DB.prepare('SELECT id,data FROM mine WHERE uid=?').bind(uid).all()).results.map((r) => ({ ...JSON.parse(r.data), id: r.id }));
+  const u = { uid, pid: (D.members[uid] || {}).pid || '', prefs: (mine.find((x) => x.id === 'prefs') || {}), mine };
+  if (D.roles[uid] && D.roles[uid].role === 'guest') return null;
+  return remindFor(Lunar, D, u, today);
+}
+const dayKey = (t) => t[0] + '-' + String(t[1]).padStart(2, '0') + '-' + String(t[2]).padStart(2, '0');
+async function daily(env) {
+  const today = vnToday(), day = dayKey(today), D = await loadDocs(env);
+  const subs = (await env.DB.prepare('SELECT * FROM push').all()).results, by = {};
+  for (const s of subs) (by[s.uid] = by[s.uid] || []).push(s);
+  for (const uid of Object.keys(by)) {
+    const done = await env.DB.prepare('SELECT 1 FROM pushlog WHERE uid=? AND day=?').bind(uid, day).first();
+    if (done) continue;
+    const msg = await remindPayload(env, uid, today, D);
+    if (msg) await pushTo(env, by[uid], msg);
+    await env.DB.prepare('INSERT OR IGNORE INTO pushlog(uid,day) VALUES(?,?)').bind(uid, day).run();
+  }
+  await env.DB.prepare('DELETE FROM pushlog WHERE day < ?').bind(dayKey(vnToday(Date.now() - 40 * 864e5))).run();
+}
+
 export default {
+  async scheduled(ev, env, ctx) { ctx.waitUntil(daily(env)); },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) {

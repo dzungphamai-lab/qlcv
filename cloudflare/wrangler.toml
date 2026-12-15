@@ -14,3 +14,7 @@ database_id = "2a39e8a5-0228-49c2-95ab-17689ffb8f01"
 [[routes]]
 pattern = "giapha.dzungpt.id.vn"
 custom_domain = true
+
+[triggers]
+# 7 giờ sáng giờ Việt Nam
+crons = ["0 0 * * *"]

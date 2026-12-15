@@ -22,4 +22,8 @@ for path, rel in files.items():
     out[path] = {'t': types.get(os.path.splitext(rel)[1], 'application/octet-stream'), 'b': base64.b64encode(b).decode(), 'e': hashlib.sha1(b).hexdigest()[:16]}
 open('src/site.js', 'w').write('export default ' + json.dumps(out) + ';\n')
 print('packed', len(out), 'files, version', ver)
+# âm lịch dùng chung với trang, đóng thành module cho Worker
+lu = open(os.path.join(root, 'js/lunar.js')).read()
+assert lu.rstrip().endswith('})(window);')
+open('src/lunar.mjs', 'w').write('const W = {};\n' + lu.rstrip()[:-len('(window);')] + '(W);\nexport default W.Lunar;\n')
 PY

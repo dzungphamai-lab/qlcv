@@ -5,3 +5,5 @@ public/
 seed/seed.sql
 seed/data.json
 seed/accounts.json
+src/lunar.mjs
+.dev.vars
