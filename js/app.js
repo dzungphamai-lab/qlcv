@@ -434,7 +434,6 @@ function draw() {
 
 /* ---------- home ---------- */
 const curSkin = () => (S.in && prefs().skin) || S.skin || siteCfg().skin || 'tuduong';
-const MON = ['Giêng', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười', 'Một', 'Chạp'];
 const WDF = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
 function drawHome() {
   const m = S.meta || {}, t = today0(), L = lun(t), st = stats();
@@ -446,7 +445,7 @@ function drawHome() {
   for (const a of document.querySelectorAll('.tiles a')) { const h = a.getAttribute('href'); a.hidden = (h === '#lich' && !S.perm.remind) || (h === '#quy' && !S.perm.seeFund) || (h === '#cay' && !S.perm.seeTree); }
   $('hcal').innerHTML = `<div class="top"><span>Tháng ${t.getMonth() + 1} · ${t.getFullYear()}</span><span>Hôm nay</span></div>
   <div class="mid"><div class="day">${t.getDate()}</div><div class="wd2">${WDF[t.getDay()]}</div>
-  <div class="lu"><div>Ngày<b>${L.d}</b></div><div>Tháng<b>${MON[L.m - 1]}${L.leap ? ' nhuận' : ''}</b></div><div>Năm<b>${esc(Lunar.canChi(L.y))}</b></div></div></div>
+  <div class="lu"><div>Ngày<b>${L.d}</b></div><div>Tháng<b>${L.m}${L.leap ? ' nhuận' : ''}</b></div><div>Năm<b>${esc(Lunar.canChi(L.y))}</b></div></div></div>
   <div class="hd2">${(() => { const x = dinfo(t); return `Ngày ${esc(x.day)} · <b>${x.hoang ? 'Hoàng đạo' : 'Hắc đạo'}</b> · ${x.verdict.replace('Ngày ', '')}<br><span class="mute">Giờ tốt: ${x.hours.map((h) => esc(h.chi)).join(', ')}</span>${x.nen.length ? `<br><span class="mute">Nên: ${x.nen.slice(0, 3).map(esc).join(', ')}</span>` : ''}<br><span class="mute">Kiêng: ${x.kieng.slice(0, 3).map(esc).join(', ')}</span>`; })()}</div>
   <div class="nx">${!S.perm.remind ? (S.who.out ? 'Đăng nhập để xem gia phả.' : S.in ? 'Bạn đã tắt nhắc lịch.' : '<a href="#tk">Đăng nhập</a> để nhận nhắc ngày giỗ và việc họ của riêng bạn.') : nx ? `Sắp tới: <b>${esc(nx.title)}</b> · ${rel(nx.d).toLowerCase()}${nx.kind === 'gio' ? ` (${esc(nx.sub.split(' · ')[0].toLowerCase())})` : ''}` : 'Không có ngày giỗ hay việc họ nào trong 30 ngày tới.'}</div>
   <div class="st3"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>còn sống</span></div></div>`;
