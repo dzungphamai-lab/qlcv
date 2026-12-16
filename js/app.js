@@ -1151,11 +1151,24 @@ $('v-cay').addEventListener('click', (e) => {
 });
 $('addRoot').addEventListener('click', () => personForm('root'));
 /* tranh phả đồ: tùy chỉnh nền, tỉ lệ, bình phong, câu đối; tải ảnh theo kích thước chọn */
-const PKEYS = ['font', 'bg', 'ratio', 'l1', 'fam', 'br', 'sub', 'cl', 'cr', 'foot', 'size', 'fmt'];
-function pcfg() { const { id, ...site } = cfg('poster'); return { font: 'ongdo', bg: 'long', ratio: 'auto', l1: 'PHẢ ĐỒ DÒNG HỌ', size: 'a3', fmt: 'jpg', ...site, ...store.get('gp-poster', {}) }; }
+const PKEYS = ['font', 'bg', 'ratio', 'l1', 'fam', 'br', 'sub', 'cl', 'cr', 'foot', 'size', 'fmt', 'side', 'm', 'dpi'];
+function pcfg() { const { id, ...site } = cfg('poster'); return { font: 'ongdo', bg: 'long', ratio: 'auto', l1: 'PHẢ ĐỒ DÒNG HỌ', size: 'a3', fmt: 'jpg', side: 'w', m: '2', dpi: '150', ...site, ...store.get('gp-poster', {}) }; }
 const PBG = [['long', 'Rồng mây', 'linear-gradient(135deg,#b3170f 0 18%,#f6e3a6 18% 82%,#b3170f 82%)'], ['kim', 'Hoàng kim', 'linear-gradient(180deg,#d8392a 0 14%,#fbe16a 14% 55%,#ee9a3a 55% 86%,#d8392a 86%)'], ['gam', 'Gấm vàng', 'linear-gradient(180deg,#b88a2a 0 12%,#fbeab4 12% 74%,#c9962f 74%)'], ['tron', 'Giấy trơn', 'linear-gradient(135deg,#fffaf0,#fff3dc)']];
 const PRATIO = [['auto', 'Tự động (vừa cây)'], ['a', 'Ngang khổ A (A4, A3…)'], ['3:2', 'Ngang 3:2'], ['16:9', 'Ngang 16:9 (màn hình, TV)'], ['4:3', 'Ngang 4:3'], ['1:1', 'Vuông 1:1'], ['ap', 'Dọc khổ A'], ['3:4', 'Dọc 3:4'], ['2:3', 'Dọc 2:3']];
-const PSIZE = [['hd', 'Xem trên màn hình · 2400 px', 2400], ['a4', 'In A4 · 300 dpi · 3508 px', 3508], ['a3', 'In A3 · 300 dpi · 4961 px', 4961], ['a2', 'In A2 · 300 dpi · 7016 px (máy tính)', 7016], ['a1', 'In A1 · 200 dpi · 6622 px (máy tính)', 6622]];
+const PSIZE = [['hd', 'Xem trên màn hình · 2400 px', 2400], ['a4', 'In A4 · 300 dpi · 3508 px', 3508], ['a3', 'In A3 · 300 dpi · 4961 px', 4961], ['a2', 'In A2 · 300 dpi · 7016 px (máy tính)', 7016], ['a1', 'In A1 · 200 dpi · 6622 px (máy tính)', 6622], ['a0', 'In A0 · 150 dpi · 7022 px (máy tính)', 7022], ['p10', 'In khổ lớn · 10.000 px (máy tính)', 10000], ['p14', 'In khổ rất lớn · 14.000 px (máy tính)', 14000], ['m', 'Tự nhập kích thước theo mét…', 0]];
+const PDPI = [['72', '72 dpi (bạt treo xa)'], ['100', '100 dpi (phông bạt)'], ['150', '150 dpi (khuyên dùng)'], ['200', '200 dpi (in đẹp)'], ['300', '300 dpi (in ảnh)']];
+/* kích thước ảnh (px) theo lựa chọn; khổ theo mét: số mét × dpi / 0,0254 cho chiều đã chọn, chiều kia theo tỉ lệ tranh */
+function psize(c, w, h) {
+  if (c.size === 'm') { const m = Math.max(0.1, Math.min(20, parseFloat(String(c.m).replace(',', '.')) || 1)), px = m / 0.0254 * (+c.dpi || 150), k = px / (c.side === 'h' ? h : w); return { k, m }; }
+  return { k: (PSIZE.find((x) => x[0] === c.size) || PSIZE[2])[2] / Math.max(w, h) };
+}
+function pinfo() {
+  const sv = $('tree').querySelector('svg.poster'), el = $('pc-minfo'); if (!sv || !el) return;
+  const c = { ...pcfg(), ...pread() }, w = +sv.getAttribute('width'), h = +sv.getAttribute('height'), { k } = psize(c, w, h), W = Math.round(w * k), H = Math.round(h * k), dpi = c.size === 'm' ? +c.dpi || 150 : 150;
+  const mm = (px) => (px / dpi * 0.0254).toFixed(2).replace('.', ',');
+  $('pc-mrow').hidden = c.size !== 'm';
+  el.textContent = c.fmt === 'svg' ? 'SVG là ảnh vector: chữ và đường nối phóng to bao nhiêu cũng nét, hợp gửi xưởng in khổ lớn.' : `Ảnh ${W.toLocaleString('vi-VN')} × ${H.toLocaleString('vi-VN')} px (${(W * H / 1e6).toFixed(0)} triệu điểm ảnh) · in ở ${dpi} dpi được khoảng ${mm(W)} × ${mm(H)} m` + (W * H > 50e6 && navigator.maxTouchPoints > 0 ? ' · ảnh rất lớn, điện thoại có thể không tạo nổi: nên dùng máy tính hoặc chọn SVG' : '');
+}
 function posterSheet() {
   const c = pcfg(), m = S.meta || {}, intro = String(m.intro || '').split(/\n/).map((x) => x.trim()).filter(Boolean);
   const inp = (k, label, ph) => `<label>${label}<input id="pc-${k}" value="${esc(c[k] || '')}" placeholder="${esc(ph || '')}"></label>`;
@@ -1169,9 +1182,10 @@ function posterSheet() {
   ${inp('l1', 'Dòng trên', 'PHẢ ĐỒ DÒNG HỌ')}${inp('fam', 'Dòng chính', fam())}${inp('br', 'Dòng dưới', br())}${inp('sub', 'Dòng phụ dưới bình phong', m.origin || 'vd: Quê gốc …')}</fieldset>
   <fieldset><legend>Câu đối hai bên</legend>${inp('cl', 'Vế trái', intro[0] || 'Cây có cội nước có nguồn')}${inp('cr', 'Vế phải', intro[1] || 'Con cháu nhớ ơn tổ tiên')}</fieldset>
   ${inp('foot', 'Dòng chân tranh', `Con cháu họ ${fam()} kính lập · ${new Date().toLocaleDateString('vi-VN')}`)}
-  <fieldset><legend>Ảnh tải về</legend>${sel('size', 'Kích thước', PSIZE)}${sel('fmt', 'Định dạng', [['jpg', 'JPG (nhẹ, gửi Zalo, in ấn)'], ['png', 'PNG (nét nhất, file nặng)']])}</fieldset>
+  <fieldset><legend>Ảnh tải về</legend>${sel('size', 'Kích thước', PSIZE)}<div id="pc-mrow" class="pcm"${c.size === 'm' ? '' : ' hidden'}>${sel('side', 'Chiều đã biết', [['w', 'Chiều ngang'], ['h', 'Chiều cao']])}<label>Dài (mét)<input id="pc-m" type="number" inputmode="decimal" min="0.1" max="20" step="0.05" value="${esc(c.m)}"></label>${sel('dpi', 'Độ phân giải', PDPI)}</div>${sel('fmt', 'Định dạng', [['jpg', 'JPG (nhẹ, gửi Zalo, in ấn)'], ['png', 'PNG (nét nhất, file nặng)'], ['svg', 'SVG vector (in khổ lớn không vỡ nét)']])}<p class="mute" id="pc-minfo" style="margin:0"></p></fieldset>
   <p class="mute" style="margin:0">Ô để trống sẽ dùng nội dung mặc định. Thay đổi hiện ngay trên tranh phía sau.</p>
   <div class="row"><button class="b p" type="button" data-pdl>Tải ảnh</button><button class="b" type="button" data-prs>Về mặc định</button>${S.realRole === 'admin' ? '<button class="b" type="button" data-psv>Lưu làm mặc định cho cả họ</button>' : ''}</div></form>`);
+  pinfo();
 }
 function pread() {
   const o = {};
@@ -1181,6 +1195,7 @@ function pread() {
 $('sheet').addEventListener('input', (e) => {
   if (!e.target.closest('#pcf')) return; store.set('gp-poster', pread()); S.centered = false; render();
   const f = Poster.FONTS[$('pc-font').value], pv = $('pc-fprev'); if (f && pv) { pv.style.fontFamily = `'${f[0]}'`; pv.textContent = f[3] === 'vni' ? Poster.toVNI(fam().toLocaleUpperCase('vi')) : fam().toLocaleUpperCase('vi'); }
+  pinfo();
 });
 $('sheet').addEventListener('click', (e) => {
   if (e.target.closest('[data-pdl]')) return dlPoster();
@@ -1191,13 +1206,15 @@ $('dlPoster').addEventListener('click', () => posterSheet());
 const dataUrl = (u) => fetch(u).then((r) => r.blob()).then((b) => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(b); }));
 async function dlPoster() {
   const sv = $('tree').querySelector('svg.poster'); if (!sv) return;
-  const c = pcfg(), long = (PSIZE.find((x) => x[0] === c.size) || PSIZE[2])[2];
-  const w = +sv.getAttribute('width'), h = +sv.getAttribute('height');
-  /* điện thoại giới hạn vùng vẽ khoảng 16 triệu điểm ảnh */
+  const c = pcfg(), w = +sv.getAttribute('width'), h = +sv.getAttribute('height');
+  let { k } = psize(c, w, h); const want = [Math.round(w * k), Math.round(h * k)];
+  /* giới hạn vùng vẽ: iPhone/iPad ~16,7 triệu điểm ảnh, điện thoại khác ~50 triệu, máy tính ~250 triệu; mỗi cạnh tối đa 32.000 px */
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
-  const maxA = ios ? 16.7e6 : 64e6;
-  let k = long / Math.max(w, h); if (w * h * k * k > maxA) k = Math.sqrt(maxA / (w * h));
+  const maxA = ios ? 16.7e6 : /Android|Mobi/.test(navigator.userAgent) ? 50e6 : 250e6;
+  if (w * h * k * k > maxA) k = Math.sqrt(maxA / (w * h));
+  k = Math.min(k, 32000 / Math.max(w, h));
   const btn = document.querySelector('[data-pdl]'); if (btn) { btn.disabled = true; btn.textContent = 'Đang tạo ảnh…'; }
+  const base = 'Pha-do-ho-' + fam().replace(/\s+/g, '-');
   let url;
   try {
     const cl = sv.cloneNode(true); cl.querySelectorAll('.pb > rect[stroke-width="4"]').forEach((r) => r.remove());
@@ -1208,16 +1225,31 @@ async function dlPoster() {
     for (const u of [...Poster.ffiles(fk), ...Poster.ffiles('display')]) fu[u] = await dataUrl(u);
     const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = Poster.fontCss([fk, 'display'], (u) => fu[u]); cl.prepend(st);
     for (const im of cl.querySelectorAll('image')) { const u = im.getAttribute('href'); if (u && !u.startsWith('data:')) im.setAttribute('href', await (cache[u] = cache[u] || dataUrl(u))); }
-    url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: 'image/svg+xml' }));
+    const xml = new XMLSerializer().serializeToString(cl);
+    if (c.fmt === 'svg') {
+      /* vector: khai báo kích thước in thật (mét → mm) nếu người dùng nhập theo mét */
+      let out = xml;
+      if (c.size === 'm') { const mm = (px) => (px / (+c.dpi || 150) * 25.4).toFixed(1) + 'mm'; out = out.replace(/^<svg([^>]*?) width="[^"]*" height="[^"]*"/, `<svg$1 width="${mm(want[0])}" height="${mm(want[1])}"`); }
+      await saveFile(base + '.svg', new Blob([out], { type: 'image/svg+xml' })); return;
+    }
+    url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
     const img = new Image(); img.src = url; await img.decode();
-    const cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
-    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
-    await new Promise((r) => setTimeout(r, 350)); g.drawImage(img, 0, 0, cv.width, cv.height); /* Safari nạp phông trong ảnh chậm: vẽ lại lần nữa */
     const png = c.fmt === 'png';
-    const blob = await new Promise((r) => cv.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.92));
-    if (!blob) throw new Error('máy không đủ bộ nhớ, hãy chọn kích thước nhỏ hơn');
-    await saveFile('Pha-do-ho-' + fam().replace(/\s+/g, '-') + '-' + cv.width + 'x' + cv.height + (png ? '.png' : '.jpg'), blob);
-    if (Math.max(cv.width, cv.height) < long - 2) toast('Máy này chỉ tạo được ảnh tối đa ' + cv.width + '×' + cv.height + ' px');
+    let blob = null, cv;
+    /* máy hết bộ nhớ thì thử lại với ảnh nhỏ hơn */
+    for (let t = 0; t < 4 && !blob; t++, k *= 0.75) {
+      try {
+        cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+        const g = cv.getContext('2d'); if (!g) continue;
+        g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height);
+        await new Promise((r) => setTimeout(r, 350)); g.drawImage(img, 0, 0, cv.width, cv.height); /* Safari nạp phông trong ảnh chậm: vẽ lại lần nữa */
+        blob = await new Promise((r) => cv.toBlob(r, png ? 'image/png' : 'image/jpeg', 0.92));
+      } catch { blob = null; }
+      if (!blob && cv) { cv.width = cv.height = 0; }
+    }
+    if (!blob) throw new Error('máy không đủ bộ nhớ, hãy chọn kích thước nhỏ hơn hoặc định dạng SVG');
+    await saveFile(base + '-' + cv.width + 'x' + cv.height + (png ? '.png' : '.jpg'), blob);
+    if (cv.width < want[0] - 2) toast(`Máy này chỉ tạo được ảnh tối đa ${cv.width}×${cv.height} px. Muốn lớn hơn hãy dùng máy tính hoặc chọn định dạng SVG.`);
   } catch (e) { toast('Không tạo được ảnh: ' + (e.message || e)); } finally { if (url) URL.revokeObjectURL(url); if (btn) { btn.disabled = false; btn.textContent = 'Tải ảnh'; } }
 }
 $('addRoot2').addEventListener('click', () => personForm('root'));

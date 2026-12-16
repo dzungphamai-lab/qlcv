@@ -111,25 +111,33 @@
       });
     });
     let sumBH = 0; for (let d = 0; d < gens.length; d++) sumBH += BHD(d);
-    /* dây nối vuông góc: mỗi nhà một thanh ngang; thanh nào chồng khoảng với thanh khác thì xuống làn dưới */
-    const fams = [], NL = [0];
+    /* dây nối vuông góc không cắt nhau:
+       mỗi nhà: cuống từ cha mẹ xuống làn chuyển (nếu cha mẹ không đứng trên đàn con) → sang ngang tới điểm t trong khoảng đàn con
+       → xuống thanh ngang chung của đàn con → thả dây xuống từng con. Thứ tự nhà ở hàng trên và hàng dưới như nhau nên
+       chỉ cần: các đoạn chuyển cùng hướng mà chồng nhau thì đoạn ở phía "đuôi" nằm làn sâu hơn → không có giao cắt. */
+    const fams = [], NL = [0], M = 20;
     for (let d = 1; d < gens.length; d++) {
       const fs = [];
       for (const u of gens[d - 1]) {
         const ks = gens[d].filter((k) => k.par === u); if (!ks.length) continue;
         const px = u.m.length > 1 ? u.x + BWD(d - 1) + CG / 2 : u.cx, xs = ks.map((k) => k.bx);
-        fs.push({ px, xs, a: Math.min(px, ...xs), b: Math.max(px, ...xs) });
+        const a = Math.min(...xs), b = Math.max(...xs), t = Math.min(b, Math.max(a, px));
+        fs.push({ px, xs, a, b, t, lane: -1 });
       }
-      const ends = [];
-      for (const f of fs.sort((p, q) => p.a - q.a)) {
-        let l = ends.findIndex((e) => e + 22 < f.a); if (l < 0) { l = ends.length; ends.push(0); }
-        ends[l] = f.b; f.lane = l;
+      const sh = fs.filter((f) => Math.abs(f.t - f.px) > .5);
+      /* sang phải: xếp từ phải sang trái; sang trái: từ trái sang phải; mỗi đoạn nằm dưới mọi đoạn đã xếp mà nó chồng lên */
+      const order = [...sh.filter((f) => f.t > f.px).sort((p, q) => q.px - p.px), ...sh.filter((f) => f.t < f.px).sort((p, q) => p.px - q.px)];
+      const placed = [];
+      for (const f of order) {
+        const lo = Math.min(f.px, f.t), hi = Math.max(f.px, f.t);
+        let l = 0; for (const g of placed) if (g.lo - M < hi && lo < g.hi + M) l = Math.max(l, g.lane + 1);
+        f.lane = l; placed.push({ lo, hi, lane: l });
       }
-      fams[d] = fs; NL[d] = Math.max(1, ends.length);
+      fams[d] = fs; NL[d] = placed.length ? Math.max(...placed.map((g) => g.lane)) + 1 : 0;
     }
-    const GAP = (d) => 22 + (NL[d] - 1) * LS + 26;
+    const GAP = (d) => 18 + NL[d] * LS + 26;
     let sumG = 0; for (let d = 1; d < gens.length; d++) sumG += GAP(d);
-    return { gens, BHD, maxW, TW, sumBH, sumG, GAP, fams, depth: gens.length - 1 };
+    return { gens, BHD, maxW, TW, sumBH, sumG, GAP, fams, NL, depth: gens.length - 1 };
   }
 
   /* chọn khoảng cách hàng và độ phóng khung cho vừa tỉ lệ */
@@ -220,9 +228,10 @@
     for (let d = 1; d <= L.depth; d++) {
       const y1 = RY[d - 1] + L.BHD(d - 1), y2 = RY[d];
       for (const f of L.fams[d]) {
-        const yl = y1 + 22 + VG / 2 + f.lane * LS;
-        const p = `M${f.px} ${y1}V${yl}M${f.a} ${yl}H${f.b}` + f.xs.map((x) => `M${x} ${yl}V${y2}`).join('');
-        lines += `<path d="${p}" stroke="#fff6dc" stroke-width="7" opacity=".9"/><path d="${p}" stroke="#9c1f12" stroke-width="2.6"/><circle cx="${f.px}" cy="${yl}" r="4.5" fill="#9c1f12"/>`;
+        const y0 = y1 + 18 + VG / 2, yb = y0 + L.NL[d] * LS;
+        const yl = f.lane >= 0 ? y0 + f.lane * LS : yb;
+        const p = `M${f.px} ${y1}V${yl}H${f.t}V${yb}` + (f.b > f.a ? `M${f.a} ${yb}H${f.b}` : '') + f.xs.map((x) => `M${x} ${yb}V${y2}`).join('');
+        lines += `<path d="${p}" stroke="#fff6dc" stroke-width="7" opacity=".9"/><path d="${p}" stroke="#9c1f12" stroke-width="2.6"/>` + (f.xs.length > 1 || f.lane >= 0 ? `<circle cx="${f.t}" cy="${yb}" r="4.5" fill="#9c1f12"/>` : '');
       }
     }
     const genLab = RY.map((y, d) => `<g transform="translate(${-LABW / 2 - 6} ${y + L.BHD(d) / 2})"><rect x="-48" y="-22" width="96" height="44" rx="22" fill="#9c1f12" stroke="url(#pgV)" stroke-width="2.5"/><text y="8" font-size="22" font-weight="700" fill="#ffe7a6" text-anchor="middle" font-family="${TF}">Đời ${d + 1}</text></g>`).join('');
