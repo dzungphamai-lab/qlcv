@@ -400,7 +400,7 @@ function draw() {
   for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view || (S.view === 'bai' && a.dataset.v === 'tin') || (S.view === 'quy' && a.dataset.v === 'them'));
   for (const v of VIEWS) $('v-' + v).hidden = v !== S.view;
   for (const e of document.querySelectorAll('.adm')) e.hidden = !S.can.a;
-  $('addPost').hidden = $('addPoll').hidden = !S.can.post || !S.perm.seeNews; $('addArt').hidden = !S.can.art; $('addRoot').hidden = !S.can.w; $('addRoot2').hidden = !S.can.w;
+  $('addPost').hidden = !S.can.post || !S.perm.seeNews; $('addArt').hidden = !S.can.art; $('addRoot').hidden = !S.can.w; $('addRoot2').hidden = !S.can.w;
   const soon = S.perm.remind ? remindOcc(t, remCfg().alertDays + 1) : [];
   $('badge').hidden = !soon.length; $('badge').textContent = soon.length;
   const al = $('al');
@@ -578,7 +578,7 @@ function pollHtml(p, full) {
 }
 function postCard(p, full) {
   const mineP = S.uid && p.by === S.uid, d = pDate(p.date), fut = d && d >= today0(), yk = p.kind === 'yk', n = nCmt(p), t = full ? esc(p.title) : `<a href="#tin-${esc(p.id)}">${esc(p.title)}</a>`;
-  return `<article class="card post${p.pinned ? ' pin' : ''}"><div class="row" style="justify-content:space-between"><span class="tag${yk ? ' yk' : ''}">${esc(lbl(POSTK2, p.kind) || 'Tin')}</span>${p.pinned ? '<span class="mute" style="font-size:14px">Đã ghim</span>' : ''}</div>
+  return `<article class="card post${p.pinned ? ' pin' : ''}"><div class="row" style="justify-content:space-between"><button type="button" class="tag k-${esc(p.kind || 'tb')}" data-pk="${esc(p.kind || 'tb')}" title="Xem các tin loại này">${esc(lbl(POSTK2, p.kind) || 'Tin')}</button>${p.pinned ? '<span class="mute" style="font-size:14px">Đã ghim</span>' : ''}</div>
     ${d ? `<div class="ev"><div class="dt"><b>${d.getDate()}</b><span>Th ${d.getMonth() + 1}</span></div><div><h3>${t}</h3><div class="mute" style="font-size:14px">${esc([WD[d.getDay()] + ' ' + dmy(p.date), (() => { const l = lun(d); return `${l.d}/${l.m} âm lịch`; })(), p.place].filter(Boolean).join(' · '))}</div></div></div>` : `<h3>${t}</h3>`}
     ${p.body ? `<p class="body">${esc(full || p.body.length < 400 ? p.body : cut(p.body, 380))}</p>` : ''}
     ${yk ? pollHtml(p, full) : ''}
@@ -596,37 +596,46 @@ function drawPost() {
 }
 const voteApi = (pid, opts) => S.mode === 'srv' ? srvFetch('/vote', { method: 'POST', body: JSON.stringify({ id: pid, opts }) }).then(srvLoad)
   : opts.length ? api.put('votes', { id: pid + '.' + S.uid, pid, uid: S.uid, name: myName() || 'Thành viên', opts, at: new Date().toISOString() }) : api.del('votes', pid + '.' + S.uid);
-/* soạn mục xin ý kiến: câu hỏi, các phương án, một hay nhiều lựa chọn, hạn góp ý */
+/* đăng tin: một khung chung cho mọi loại tin; chọn loại "Xin ý kiến" thì hiện thêm các phương án để mọi người chọn */
 let YK = null;
-function ykForm(id) {
-  const p = id ? S.d.posts[id] : { kind: 'yk', opts: [{ id: 'o1', t: '' }, { id: 'o2', t: '' }], cmt: true };
-  YK = { id, opts: (p.opts || []).map((o) => ({ ...o })) };
-  const srv = S.mode === 'srv';
-  sheet(`<h3 style="margin:0 0 12px">${id ? 'Sửa mục xin ý kiến' : 'Xin ý kiến mọi người'}</h3><form id="ykF" class="aef" onsubmit="return false">
-  <label>Câu hỏi<input id="yk-t" maxlength="200" value="${esc(p.title || '')}" placeholder="vd. Chọn ngày họp họ cuối năm"></label>
-  <label>Giải thích thêm (nếu cần)<textarea id="yk-b" rows="3" maxlength="4000">${esc(p.body || '')}</textarea></label>
-  <fieldset><legend>Các phương án</legend><div id="yk-os"></div><button class="b s" type="button" id="yk-add">Thêm phương án</button></fieldset>
+function postForm(id, preset) {
+  const p = id ? bare(S.d.posts[id]) : { kind: preset || 'tb', cmt: true };
+  YK = { id, opts: (p.opts && p.opts.length ? p.opts : [{ id: 'o1', t: '' }, { id: 'o2', t: '' }]).map((o) => ({ ...o })) };
+  const srv = S.mode === 'srv', yk = p.kind === 'yk';
+  sheet(`<h3 style="margin:0 0 12px">${id ? 'Sửa tin' : 'Đăng tin mới'}</h3><form id="ykF" class="aef" onsubmit="return false">
+  <label>Loại tin<select id="pe-k">${POSTK2.map(([k, l]) => `<option value="${k}"${p.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label><span id="pe-tl">${yk ? 'Câu hỏi' : 'Tiêu đề'}</span><input id="yk-t" maxlength="200" value="${esc(p.title || '')}" placeholder="${yk ? 'vd. Chọn ngày họp họ cuối năm' : 'vd. Họp họ cuối năm tại nhà thờ'}"></label>
+  <div class="row" id="pe-ev"${yk ? ' hidden' : ''}><label style="flex:1 1 160px">Ngày diễn ra (nếu có)<input type="date" id="pe-d" value="${esc(p.date || '')}"></label><label style="flex:2 1 200px">Địa điểm<input id="pe-pl" maxlength="200" value="${esc(p.place || '')}"></label></div>
+  <label><span id="pe-bl">${yk ? 'Giải thích thêm (nếu cần)' : 'Nội dung'}</span><textarea id="yk-b" rows="${yk ? 3 : 6}" maxlength="6000">${esc(p.body || '')}</textarea></label>
+  <fieldset id="pe-yk"${yk ? '' : ' hidden'}><legend>Các phương án để mọi người chọn</legend><div id="yk-os"></div><button class="b s" type="button" id="yk-add">Thêm phương án</button>
   <label class="c"><input type="checkbox" id="yk-m"${p.multi ? ' checked' : ''}> Cho chọn nhiều phương án</label>
   <label>Hạn góp ý (bỏ trống nếu không hạn)<input type="date" id="yk-u" value="${esc(p.until || '')}"></label>
+  ${id && yk && tally(p).nv ? '<p class="mute" style="margin:0;font-size:14px">Đã có người góp ý: xóa một phương án sẽ bỏ các phiếu đã chọn phương án đó.</p>' : ''}</fieldset>
   <label class="c"><input type="checkbox" id="yk-c"${p.cmt !== false ? ' checked' : ''}> Cho phép bình luận</label>
   ${S.can.pin ? `<label class="c"><input type="checkbox" id="yk-pin"${p.pinned ? ' checked' : ''}> Ghim lên đầu bảng tin</label>` : ''}
   ${srv && S.can.pin ? `<label class="c"><input type="checkbox" id="yk-push"${id ? '' : ' checked'}> Gửi thông báo tới điện thoại mọi thành viên</label>` : ''}
-  ${id && tally(p).nv ? '<p class="mute" style="margin:0;font-size:14px">Đã có người góp ý: xóa một phương án sẽ bỏ các phiếu đã chọn phương án đó.</p>' : ''}
-  <div class="row" style="justify-content:flex-end">${id ? `<button class="b d sp" type="button" data-pd="${esc(id)}">Xóa</button>` : ''}<button class="b p" type="button" id="yk-save">${id ? 'Lưu' : 'Đăng'}</button></div></form>`);
+  <div class="row" style="justify-content:flex-end">${id ? `<button class="b d sp" type="button" data-pd="${esc(id)}">Xóa</button>` : ''}<button class="b p" type="button" id="yk-save">${id ? 'Lưu' : 'Đăng tin'}</button></div></form>`);
   ykOpts();
+}
+function peKind() {
+  const yk = $('pe-k').value === 'yk';
+  $('pe-yk').hidden = !yk; $('pe-ev').hidden = yk;
+  $('pe-tl').textContent = yk ? 'Câu hỏi' : 'Tiêu đề'; $('pe-bl').textContent = yk ? 'Giải thích thêm (nếu cần)' : 'Nội dung';
 }
 function ykOpts() {
   $('yk-os').innerHTML = YK.opts.map((o, i) => `<div class="yk-o"><input data-yo="${i}" maxlength="120" value="${esc(o.t)}" placeholder="Phương án ${i + 1}" aria-label="Phương án ${i + 1}">${YK.opts.length > 2 ? `<button class="b s" type="button" data-yx="${i}" aria-label="Bỏ phương án ${i + 1}">✕</button>` : ''}</div>`).join('');
   $('yk-add').hidden = YK.opts.length >= 10;
 }
 async function ykSave() {
-  const title = $('yk-t').value.trim(), opts = YK.opts.map((o) => ({ ...o, t: o.t.trim() })).filter((o) => o.t);
-  if (!title) { toast('Cần có câu hỏi'); $('yk-t').focus(); return; }
-  if (opts.length < 2) { toast('Cần ít nhất hai phương án'); return; }
+  const kind = $('pe-k').value, yk = kind === 'yk', title = $('yk-t').value.trim(), opts = YK.opts.map((o) => ({ ...o, t: o.t.trim() })).filter((o) => o.t);
+  if (!title) { toast(yk ? 'Cần có câu hỏi' : 'Tin cần có tiêu đề'); $('yk-t').focus(); return; }
+  if (yk && opts.length < 2) { toast('Cần ít nhất hai phương án'); return; }
   const old = YK.id ? bare(S.d.posts[YK.id]) : { id: uid(), at: new Date().toISOString(), by: S.uid || '' };
-  const o = { ...old, kind: 'yk', title, body: $('yk-b').value.trim(), opts, multi: $('yk-m').checked, until: $('yk-u').value || '', cmt: $('yk-c').checked, ...($('yk-pin') ? { pinned: $('yk-pin').checked } : {}) };
+  const o = { ...old, kind, title, body: $('yk-b').value.trim(), cmt: $('yk-c').checked, ...($('yk-pin') ? { pinned: $('yk-pin').checked } : {}) };
+  if (yk) { Object.assign(o, { opts, multi: $('yk-m').checked, until: $('yk-u').value || '' }); delete o.date; delete o.place; }
+  else { Object.assign(o, { date: $('pe-d').value || '', place: $('pe-pl').value.trim() }); for (const k of ['opts', 'multi', 'until', 'closed']) delete o[k]; }
   const push = $('yk-push') && $('yk-push').checked;
-  if (!(await act(() => api.put('posts', o), YK.id ? 'Đã lưu' : 'Đã đăng mục xin ý kiến'))) return;
+  if (!(await act(() => api.put('posts', o), YK.id ? 'Đã lưu tin' : yk ? 'Đã đăng mục xin ý kiến' : 'Đã đăng tin'))) return;
   $('sheet').close(); location.hash = 'tin-' + o.id;
   if (push) postPush(o.id);
 }
@@ -640,7 +649,6 @@ async function postPush(id) {
 }
 document.addEventListener('click', async (e) => {
   const g = (q) => e.target.closest(q); let x;
-  if (e.target.id === 'addPoll') return ykForm(null);
   if ((x = g('#shc [data-pd]'))) return delPost(x.dataset.pd);
   if (e.target.id === 'yk-add') { YK.opts.push({ id: 'o' + Date.now().toString(36), t: '' }); ykOpts(); $('yk-os').lastElementChild.querySelector('input').focus(); return; }
   if (e.target.id === 'yk-save') return ykSave();
@@ -654,26 +662,24 @@ document.addEventListener('click', async (e) => {
   if ((x = g('[data-ykc]'))) { const p = S.d.posts[x.dataset.ykc]; if (p) act(() => api.put('posts', { ...bare(p), closed: !p.closed }), p.closed ? 'Đã mở lại góp ý' : 'Đã kết thúc góp ý'); return; }
   if ((x = g('[data-pp]'))) { if (await ask('Gửi thông báo tin này tới điện thoại của mọi thành viên?', 'Gửi thông báo?', 'Gửi')) postPush(x.dataset.pp); }
 });
+document.addEventListener('change', (e) => { if (e.target.id === 'pe-k') peKind(); });
 document.addEventListener('input', (e) => { const x = e.target.closest('[data-yo]'); if (x) YK.opts[+x.dataset.yo].t = x.value; });
 function drawNews() {
   $('tinL').hidden = !!S.post; $('tinD').hidden = !S.post;
   if (S.post) return drawPost();
-  const st = stats(), m = S.meta || {};
-  $('hero').innerHTML = `<div class="card"><h2>${esc('Dòng họ ' + fam())}</h2>${br() ? `<p style="margin:4px 0 0;font-weight:600;color:var(--ac)">${esc(br())}</p>` : ''}<p style="margin:8px 0 0;white-space:pre-wrap">${esc(m.intro || 'Nơi con cháu trong họ cùng xem phả đồ, theo dõi ngày giỗ, đọc thông báo và minh bạch các khoản đóng góp.')}</p>${m.origin ? `<p style="margin:10px 0 0"><b style="color:var(--ac)">Quê quán:</b> ${esc(m.origin)}</p>` : ''}</div>
-  <div class="stats"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>người còn sống</span></div><div><b>${Object.values(S.d.posts).length}</b><span>tin đã đăng</span></div></div>`;
   const open = Object.values(S.d.acts).filter((a) => a.status !== 'closed').sort((a, b) => String(b.start).localeCompare(String(a.start)));
   $('openActs').innerHTML = open.length && S.perm.seeFund ? `<div class="h2"><h2>Đang vận động đóng góp</h2><a class="b s" href="#quy">Xem quỹ họ</a></div><div class="grid">${open.slice(0, 3).map(actCard).join('')}</div>` : '';
-  const chips = [['all', 'Tất cả'], ...(S.perm.seeArt ? [['bai', 'Bài viết']] : []), ...(S.perm.seeNews ? [['yk', 'Xin ý kiến'], ...POSTK] : [])];
-  if (!chips.some(([k]) => k === S.pk)) S.pk = 'all';
-  $('pk').innerHTML = chips.map(([k, l]) => `<button type="button" data-pk="${k}" class="${S.pk === k ? 'on' : ''}">${l}</button>`).join('');
+  /* loại tin là nhãn trên từng tin; bấm nhãn để chỉ xem loại đó, thanh lọc chỉ hiện khi đang lọc */
+  const kinds = [...(S.perm.seeArt ? [['bai', 'Bài viết']] : []), ...(S.perm.seeNews ? POSTK2 : [])];
+  if (!kinds.some(([k]) => k === S.pk)) S.pk = 'all';
+  $('pk').hidden = S.pk === 'all';
+  $('pk').innerHTML = S.pk === 'all' ? '' : `<span>Đang xem: <b>${esc(lbl(kinds, S.pk))}</b></span><button class="b s" type="button" data-pk="all">Xem tất cả</button>`;
   const feed = [
     ...(S.perm.seeNews && S.pk !== 'bai' ? Object.values(S.d.posts).filter((p) => S.pk === 'all' || p.kind === S.pk).map((p) => ({ p, pin: p.pinned, at: p.at })) : []),
     ...(S.perm.seeArt && (S.pk === 'all' || S.pk === 'bai') ? arts().map((a) => ({ a, pin: a.pin, at: a.pubAt || a.at })) : [])
   ].sort((x, y) => (y.pin ? 1 : 0) - (x.pin ? 1 : 0) || String(y.at).localeCompare(String(x.at)));
   names(feed.filter((x) => x.p).map((x) => x.p.by));
   $('posts').innerHTML = feed.length ? feed.map((x) => x.a ? artCard(x.a) : postCard(x.p)).join('') : `<div class="empty" style="grid-column:1/-1">Chưa có tin nào${S.pk !== 'all' ? ' ở mục này' : ''}. Hãy đăng thông báo họp họ, lịch giỗ tổ hay tin vui trong họ.</div>`;
-  const rec = Object.values(P()).filter((p) => p.created).sort((a, b) => b.created.localeCompare(a.created)).slice(0, 6);
-  $('recent').innerHTML = rec.length ? rec.map((p) => `<div class="li"><span class="k mine"></span><div><b>${esc(p.name)}</b><small>${esc(p.spouseOf ? 'Dâu/rể đời ' + gen(p) : 'Đời ' + gen(p))} · thêm ngày ${esc(dmy(p.created.slice(0, 10)))}</small></div><a class="b s" href="#cay" data-show="${esc(p.id)}">Xem</a></div>`).join('') : '<div class="empty">Chưa có thay đổi nào.</div>';
 }
 
 /* ---------- calendar ---------- */
@@ -732,7 +738,7 @@ const audTag = (a) => a.aud === 'member' ? 'Thành viên' : a.aud === 'roles' ? 
 function artCard(a, big) {
   const cv = artCv(a), n = nCmt(a), at = audTag(a);
   return `<a class="card art${big ? ' big' : ''}" href="#bai-${esc(a.id)}">${cv ? `<img class="cv" src="${cv}" alt="" loading="lazy">` : '<span class="cv ph" aria-hidden="true"></span>'}
-  <span class="ab"><span class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${a.pin ? '<i>Ghim</i>' : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
+  <span class="ab"><span class="tg"><i class="k-bai">Bài viết</i>${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${a.pin ? '<i>Ghim</i>' : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
   <b>${esc(a.title || 'Bài chưa có tiêu đề')}</b><span class="ex">${esc(cut(artPlain(a), big ? 260 : 160))}</span>
   <small>${esc([a.byName || 'Ban liên lạc', artDate(a), n ? n + ' bình luận' : ''].filter(Boolean).join(' · '))}</small></span></a>`;
 }
@@ -1459,21 +1465,6 @@ function reveal(id) {
 }
 
 /* ================= other forms ================= */
-function postForm(id, preset) {
-  if (id && S.d.posts[id] && S.d.posts[id].kind === 'yk') return ykForm(id);
-  const p = id ? bare(S.d.posts[id]) : { kind: preset || 'tb', cmt: true };
-  form(id ? 'Sửa tin' : 'Đăng tin mới', [
-    { k: 'kind', l: 'Loại tin', t: 'sel', o: POSTK }, { k: 'date', l: 'Ngày diễn ra (nếu có)', t: 'date' },
-    { k: 'title', l: 'Tiêu đề', w: 1, req: 1 }, { k: 'place', l: 'Địa điểm', w: 1 }, { k: 'body', l: 'Nội dung', t: 'area', w: 1 },
-    { k: 'cmt', l: 'Cho phép bình luận', t: 'chk' },
-    { k: 'pinned', l: 'Ghim lên đầu bảng tin', t: 'chk', hide: !S.can.pin },
-    { k: 'push', l: 'Gửi thông báo tới điện thoại mọi thành viên', t: 'chk', hide: !(S.can.pin && S.mode === 'srv') }
-  ], { ...p, push: !id }, (v) => {
-    const push = v.push; delete v.push;
-    const o = id ? { ...p, ...v } : { id: uid(), at: new Date().toISOString(), by: S.uid || '', ...v };
-    act(() => api.put('posts', o), id ? 'Đã lưu tin' : 'Đã đăng tin').then((ok) => { if (ok && push) postPush(o.id); });
-  }, { del: id ? () => delPost(id) : null });
-}
 async function delPost(id) { const p = S.d.posts[id]; if (p && await ask(`Xóa tin "${p.title}"${p.kind === 'yk' ? ' cùng các ý kiến đã góp' : ''}?`, 'Xóa tin?')) { if ($('sheet').open) $('sheet').close(); act(() => api.del('posts', id)).then((ok) => { if (!ok) return; if (S.post === id) location.hash = 'tin'; toast('Đã xóa tin', p.kind === 'yk' ? null : () => act(() => api.put('posts', bare(p)))); }); } }
 function remForm(id, preset) {
   const r = id ? S.mine[id] : { date: S.calSel, rep: 'none', ...preset };
@@ -1791,13 +1782,13 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.sel && !documen
 
 $('v-tin').addEventListener('click', async (e) => {
   let x;
-  if ((x = e.target.closest('[data-pk]'))) { S.pk = x.dataset.pk; render(); }
+  if ((x = e.target.closest('[data-pk]'))) { S.pk = x.dataset.pk; if (S.post) location.hash = 'tin'; else render(); $('main').scrollTop = 0; }
   else if ((x = e.target.closest('[data-pe]'))) postForm(x.dataset.pe);
   else if ((x = e.target.closest('[data-pd]'))) delPost(x.dataset.pd);
   else if ((x = e.target.closest('[data-pin]'))) { const p = S.d.posts[x.dataset.pin]; act(() => api.put('posts', { ...bare(p), pinned: !p.pinned })); }
   else if ((x = e.target.closest('[data-remind]'))) { const p = S.d.posts[x.dataset.remind]; remForm(null, { title: p.title, date: p.date, body: p.place || '' }); }
 });
-$('addPost').addEventListener('click', () => postForm(null, POSTK.some(([k]) => k === S.pk) ? S.pk : 'tb'));
+$('addPost').addEventListener('click', () => postForm(null, POSTK2.some(([k]) => k === S.pk) ? S.pk : 'tb'));
 
 $('v-lich').addEventListener('click', (e) => {
   let x;

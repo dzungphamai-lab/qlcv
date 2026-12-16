@@ -214,7 +214,7 @@ dialog .aef{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:0}
 .hsc a span{position:absolute;inset:auto 0 0 0;padding:40px 14px 12px;background:linear-gradient(transparent,#000c 70%);display:grid;gap:2px}.hsc b{font-size:18px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.hsc small{font-size:13.5px;opacity:.85}
 .hsc a:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
 .dots{display:none;justify-content:center;gap:8px;margin-top:10px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--ac);width:20px;border-radius:4px}@media(max-width:760px){.dots{display:flex}}
-@media(max-width:760px){#tabs a.ctr{overflow:visible}#tabs .ctr .hb{position:relative;width:62px;height:62px;margin:-30px auto 0;border-radius:50%;background:var(--tab);display:grid;place-items:center;box-shadow:0 -3px 10px #0003;padding:4px}#tabs .ctr .hb img{width:100%;height:100%;border-radius:50%;object-fit:cover;border:2px solid #f6d27a;display:block}#tabs .ctr .hb svg{display:none}#tabs a.ctr{border-top-color:transparent!important;font-weight:700}#tabs a.ctr.on{color:#f6d27a}#tabs a.ctr.on .hb img{border-color:#fff;box-shadow:0 0 0 3px #f6d27a}}
+@media(max-width:760px){#tabs a.ctr{overflow:visible}#tabs{position:relative;z-index:15}#tabs .ctr .hb{position:relative;width:60px;height:60px;margin:-28px auto 0;border-radius:18px;background:var(--tab);display:grid;place-items:center;box-shadow:0 -3px 10px #0003;padding:3px}#tabs .ctr .hb img{width:100%;height:100%;border-radius:14px;object-fit:contain;border:2px solid #f6d27a;display:block;background:#5b1a12}#tabs .ctr .hb svg{display:none}#tabs a.ctr{border-top-color:transparent!important;font-weight:700}#tabs a.ctr.on{color:#f6d27a}#tabs a.ctr.on .hb img{border-color:#fff;box-shadow:0 0 0 3px #f6d27a}}
 @media(min-width:761px){#tabs .ctr{order:-1}#tabs .ctr .hb{display:contents}#tabs .ctr .hb img{display:none}}
 .hubg{margin:0 0 22px}.hubg h3{font-size:18px;margin:0 0 10px;color:var(--mute)}.hubt{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:10px}
 .hubt a,.hubt button{display:flex;align-items:center;gap:12px;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;text-align:left;font:inherit;cursor:pointer;min-height:64px}
@@ -224,7 +224,10 @@ dialog .aef{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:0}
 .po:disabled{cursor:default;opacity:1}.po .pb{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--ac) 16%,transparent);transition:width .3s}.po>span:not(.pb),.po>b{position:relative}.po .pt{flex:1}.po b{font-size:15px}
 .po .ck{display:inline-block;width:18px;height:18px;border:2px solid var(--mute);border-radius:50%;vertical-align:-3px;margin-right:8px}.poll.m .ck{border-radius:4px}.po.on{border-color:var(--ac);border-width:2px}.po.on .ck{background:var(--ac);border-color:var(--ac);box-shadow:inset 0 0 0 3px var(--panel)}
 .pv{display:block;color:var(--mute);font-size:13px;margin:-4px 0 2px 12px}.pm{font-size:14px;color:var(--mute)}.yk-o{display:flex;gap:8px;margin:0 0 8px}.yk-o input{flex:1}
-.post h3 a{color:inherit;text-decoration:none}.post .cl{margin-left:auto}.tag.yk{background:var(--ac);color:#fff}
+.post h3 a{color:inherit;text-decoration:none}.post .cl{margin-left:auto}
+button.tag{border:0;font:inherit;font-size:13px;cursor:pointer;min-height:28px}button.tag:hover{filter:brightness(.95);text-decoration:underline}
+.k-hop{background:#dbe8f6!important;color:#1d4f86!important}.k-le{background:#f6dcd6!important;color:#8a2416!important}.k-hh{background:#ece0f3!important;color:#5d2a7a!important}.k-kh{background:#dcefdc!important;color:#1f6130!important}.k-yk{background:#fbe7b5!important;color:#6b4a00!important}.k-bai{background:#e9e1d4!important;color:#5a4630!important;font-style:normal}
+.fbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);margin-top:8px}.fbar[hidden]{display:none}
 .subh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 12px}.subh a{font-weight:600;color:var(--ac);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}.subh h2{margin:0;font-size:24px}
 dialog form.pcf{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:0}.pcf label{align-content:start}.pcm:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.fprev{margin:-4px 0 0;padding:6px 12px;border-radius:8px;background:#9c1f12;color:#f6d27a;font-size:30px;text-align:center;line-height:1.5;overflow:hidden;white-space:nowrap}.pcf fieldset{border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 12px 12px;margin:0;display:grid;gap:8px}.pcf legend{font-weight:700;padding:0 6px}.pcf label{display:grid;gap:4px}.pbg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pbg label{position:relative;text-align:center;font-size:.9em;cursor:pointer}.pbg input{position:absolute;opacity:0}.pbg i{display:block;height:54px;border-radius:8px;border:2px solid transparent;box-shadow:0 0 0 1px #0002}.pbg input:checked+i{border-color:var(--tab,#9c1f12);box-shadow:0 0 0 2px var(--tab,#9c1f12)}.pbg input:focus-visible+i{outline:2px solid #1d7563}.tree.t{width:max-content}.tree.t svg{display:block}.tree.t .pb{cursor:pointer}.tree.t .pb:hover path:first-of-type{filter:brightness(1.06)}
 .nd{display:flex;align-items:center;gap:10px;min-width:150px;max-width:210px;padding:8px 12px 8px 8px;border-radius:var(--r);border:1.5px solid var(--mb);background:var(--m);text-align:left;line-height:1.25;color:var(--ink)}
@@ -559,13 +562,10 @@ dialog .hint{grid-column:1/-1;margin:-4px 0 0;font-size:14px;color:var(--mute)}
 
   <section class="view band" id="v-tin" hidden>
     <div id="tinL">
-    <div class="hero" id="hero"></div>
-    <div id="openActs"></div>
-    <div class="h2"><h2>Bảng tin dòng họ</h2><div class="row"><button class="b p" id="addPost" type="button">Đăng tin</button><button class="b" id="addPoll" type="button">Xin ý kiến</button><button class="b" id="addArt" type="button" data-an="1">Viết bài</button></div></div>
-    <div class="chips" id="pk"></div>
+    <div class="h2" style="margin-top:0"><h2>Bảng tin dòng họ</h2><div class="row"><button class="b p" id="addPost" type="button">Đăng tin</button><button class="b" id="addArt" type="button" data-an="1">Viết bài</button></div></div>
+    <div class="fbar" id="pk" hidden></div>
     <div class="grid feed" id="posts" style="margin-top:12px"></div>
-    <div class="h2"><h2>Mới cập nhật trong phả đồ</h2></div>
-    <div class="lst" id="recent"></div>
+    <div id="openActs"></div>
     </div>
     <div id="tinD" hidden></div>
   </section>
