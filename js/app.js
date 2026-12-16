@@ -19,6 +19,10 @@ const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const POSTK = [['tb', 'Thông báo'], ['hop', 'Họp họ'], ['le', 'Giỗ tổ, lễ tết'], ['hh', 'Hiếu hỷ'], ['kh', 'Khuyến học']];
+/* ghim: biểu tượng đinh ghim thay cho chữ */
+const PINSVG = (on) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2v.8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+const PIN = `<i class="pinI" role="img" aria-label="Đã ghim" title="Đã ghim">${PINSVG(1)}</i>`;
+const pinBtn = (attr, id, on) => `<button class="b s ic${on ? ' pon' : ''}" type="button" ${attr}="${esc(id)}" aria-pressed="${!!on}" aria-label="Ghim lên đầu" title="${on ? 'Đang ghim, bấm để bỏ ghim' : 'Ghim lên đầu'}">${PINSVG(on)}</button>`;
 const POSTK2 = [...POSTK, ['yk', 'Xin ý kiến']];
 const FUNDK = [['khuyenhoc', 'Khuyến học'], ['huonghoa', 'Hương hỏa'], ['xaydung', 'Xây dựng, tu bổ'], ['hieuhy', 'Hiếu hỷ'], ['khac', 'Khác']];
 const BANKS = [['970436', 'Vietcombank'], ['970415', 'VietinBank'], ['970418', 'BIDV'], ['970405', 'Agribank'], ['970407', 'Techcombank'], ['970422', 'MB Bank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970441', 'VIB'], ['970443', 'SHB'], ['970437', 'HDBank'], ['970448', 'OCB'], ['970426', 'MSB'], ['970440', 'SeABank'], ['970449', 'LPBank'], ['970431', 'Eximbank'], ['970428', 'Nam A Bank'], ['970409', 'Bac A Bank']];
@@ -430,7 +434,7 @@ function drawHome() {
   $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
   const ps = Object.values(S.d.posts).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at))).slice(0, 5);
   homeArts();
-  $('hNews').innerHTML = (ps.length ? ps.map((p) => `<a href="#tin-${esc(p.id)}"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? '<b style="color:var(--out)">Ghim · </b>' : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : '<div class="mute">Chưa có thông báo nào.</div>');
+  $('hNews').innerHTML = (ps.length ? ps.map((p) => `<a href="#tin-${esc(p.id)}"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? PIN : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : '<div class="mute">Chưa có thông báo nào.</div>');
   const acts = Object.values(S.d.acts).filter((a) => a.status !== 'closed');
   const fs = fundSum();
   $('hFund').innerHTML = (acts.length ? acts.slice(0, 3).map((a) => { const s = actSum(a.id), pc = a.target ? Math.min(100, Math.round(s.v / a.target * 100)) : 0; return `<a href="#quy" data-act="${esc(a.id)}"><span class="t">${esc(a.name)}<small>${money(s.v)}${a.target ? ' / ' + money(a.target) : ''}${a.end ? ' · hạn ' + esc(dmy(a.end)) : ''}</small>${a.target ? `<span class="bar" style="display:block;margin-top:4px;height:8px"><i style="width:${pc}%"></i></span>` : ''}</span></a>`; }).join('') : '<div class="mute">Hiện không có đợt đóng góp nào.</div>') +
@@ -578,12 +582,12 @@ function pollHtml(p, full) {
 }
 function postCard(p, full) {
   const mineP = S.uid && p.by === S.uid, d = pDate(p.date), fut = d && d >= today0(), yk = p.kind === 'yk', n = nCmt(p), t = full ? esc(p.title) : `<a href="#tin-${esc(p.id)}">${esc(p.title)}</a>`;
-  return `<article class="card post${p.pinned ? ' pin' : ''}"><div class="row" style="justify-content:space-between"><button type="button" class="tag k-${esc(p.kind || 'tb')}" data-pk="${esc(p.kind || 'tb')}" title="Xem các tin loại này">${esc(lbl(POSTK2, p.kind) || 'Tin')}</button>${p.pinned ? '<span class="mute" style="font-size:14px">Đã ghim</span>' : ''}</div>
+  return `<article class="card post${p.pinned ? ' pin' : ''}"><div class="row" style="justify-content:space-between"><button type="button" class="tag k-${esc(p.kind || 'tb')}" data-pk="${esc(p.kind || 'tb')}" title="Xem các tin loại này">${esc(lbl(POSTK2, p.kind) || 'Tin')}</button>${p.pinned ? PIN : ''}</div>
     ${d ? `<div class="ev"><div class="dt"><b>${d.getDate()}</b><span>Th ${d.getMonth() + 1}</span></div><div><h3>${t}</h3><div class="mute" style="font-size:14px">${esc([WD[d.getDay()] + ' ' + dmy(p.date), (() => { const l = lun(d); return `${l.d}/${l.m} âm lịch`; })(), p.place].filter(Boolean).join(' · '))}</div></div></div>` : `<h3>${t}</h3>`}
     ${p.body ? `<p class="body">${esc(full || p.body.length < 400 ? p.body : cut(p.body, 380))}</p>` : ''}
     ${yk ? pollHtml(p, full) : ''}
     <div class="meta"><span>${esc(S.names[p.by] || 'Thành viên')}</span><span>${esc(p.at ? dmy(p.at.slice(0, 10)) : '')}</span></div>
-    <div class="row">${fut && S.can.remind ? `<button class="b s" type="button" data-remind="${esc(p.id)}">Nhắc tôi</button>` : ''}${S.can.pin ? `<button class="b s" type="button" data-pin="${esc(p.id)}">${p.pinned ? 'Bỏ ghim' : 'Ghim'}</button>` : ''}${S.can.pin || (mineP && S.can.post) ? `${yk ? `<button class="b s" type="button" data-ykc="${esc(p.id)}">${p.closed ? 'Mở lại' : 'Kết thúc'}</button>` : ''}<button class="b s" type="button" data-pe="${esc(p.id)}">Sửa</button><button class="b s d" type="button" data-pd="${esc(p.id)}">Xóa</button>` : ''}${full && S.can.pin && S.mode === 'srv' ? `<button class="b s" type="button" data-pp="${esc(p.id)}">${p.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}${!full && p.cmt !== false ? `<a class="b s cl" href="#tin-${esc(p.id)}">${n ? `Bình luận (${n})` : 'Bình luận'}</a>` : ''}</div></article>`;
+    <div class="row">${fut && S.can.remind ? `<button class="b s" type="button" data-remind="${esc(p.id)}">Nhắc tôi</button>` : ''}${S.can.pin ? `${pinBtn('data-pin', p.id, p.pinned)}` : ''}${S.can.pin || (mineP && S.can.post) ? `${yk ? `<button class="b s" type="button" data-ykc="${esc(p.id)}">${p.closed ? 'Mở lại' : 'Kết thúc'}</button>` : ''}<button class="b s" type="button" data-pe="${esc(p.id)}">Sửa</button><button class="b s d" type="button" data-pd="${esc(p.id)}">Xóa</button>` : ''}${full && S.can.pin && S.mode === 'srv' ? `<button class="b s" type="button" data-pp="${esc(p.id)}">${p.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}${!full && p.cmt !== false ? `<a class="b s cl" href="#tin-${esc(p.id)}">${n ? `Bình luận (${n})` : 'Bình luận'}</a>` : ''}</div></article>`;
 }
 function drawPost() {
   const p = S.d.posts[S.post], box = $('tinD');
@@ -740,7 +744,7 @@ const audTag = (a) => a.aud === 'member' ? 'Thành viên' : a.aud === 'roles' ? 
 function artCard(a, big) {
   const cv = artCv(a), n = nCmt(a), at = audTag(a);
   return `<a class="card art${big ? ' big' : ''}" href="#bai-${esc(a.id)}">${cv ? `<img class="cv" src="${cv}" alt="" loading="lazy">` : '<span class="cv ph" aria-hidden="true"></span>'}
-  <span class="ab"><span class="tg"><i class="k-bai">Bài viết</i>${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${a.pin ? '<i>Ghim</i>' : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
+  <span class="ab"><span class="tg"><i class="k-bai">Bài viết</i>${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${a.pin ? PIN : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
   <b>${esc(a.title || 'Bài chưa có tiêu đề')}</b><span class="ex">${esc(cut(artPlain(a), big ? 260 : 160))}</span>
   <small>${esc([a.byName || 'Ban liên lạc', artDate(a), n ? n + ' bình luận' : ''].filter(Boolean).join(' · '))}</small></span></a>`;
 }
@@ -750,7 +754,7 @@ function homeArts() {
   box.hidden = !as.length;
   if (!as.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="hh"><h3>Bài viết mới</h3><a href="#bai">Xem thêm ›</a></div>
-  <div class="hsc" id="hsc">${as.map((a) => `<a href="#bai-${esc(a.id)}">${artCv(a) ? `<img src="${artCv(a)}" alt="" loading="lazy">` : '<img class="nc" src="img/logo.webp" alt="">'}<span><b>${esc(a.title)}</b><small>${esc([a.pin ? 'Ghim' : '', a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>
+  <div class="hsc" id="hsc">${as.map((a) => `<a href="#bai-${esc(a.id)}">${artCv(a) ? `<img src="${artCv(a)}" alt="" loading="lazy">` : '<img class="nc" src="img/logo.webp" alt="">'}<span><b>${esc(a.title)}</b><small>${a.pin ? PIN : ''}${esc([a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>
   ${as.length > 1 ? `<div class="dots" aria-hidden="true">${as.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`;
   const sc = $('hsc');
   sc.onscroll = () => { const w = sc.firstElementChild.offsetWidth + 14, k = Math.round(sc.scrollLeft / w); box.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === k)); };
@@ -763,10 +767,10 @@ function drawArts() {
   const cv = imgUrl(a.cover), at = audTag(a), mod = S.can.art;
   box.innerHTML = `<a class="back" href="#tin">‹ Bảng tin</a><article class="rd">
     ${cv ? `<img class="hero" src="${cv}" alt="">` : ''}
-    <div class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp, chỉ người viết bài thấy</i>' : ''}${a.pin ? '<i>Ghim</i>' : ''}${at ? `<i>Dành cho: ${esc(at)}</i>` : ''}</div>
+    <div class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp, chỉ người viết bài thấy</i>' : ''}${a.pin ? PIN : ''}${at ? `<i>Dành cho: ${esc(at)}</i>` : ''}</div>
     <h1>${esc(a.title)}</h1>
     <div class="by">${esc([a.byName || 'Ban liên lạc', artDate(a), a.upAt && a.upAt.slice(0, 10) !== String(a.pubAt || '').slice(0, 10) ? 'sửa ' + dmy(a.upAt.slice(0, 10)) : ''].filter(Boolean).join(' · '))}</div>
-    ${mod ? `<div class="row adm2"><button class="b s" type="button" data-ae="${esc(a.id)}">Sửa bài</button>${a.st === 'pub' && S.mode === 'srv' ? `<button class="b s" type="button" data-ap="${esc(a.id)}">${a.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}<button class="b s" type="button" data-apin="${esc(a.id)}">${a.pin ? 'Bỏ ghim' : 'Ghim'}</button><button class="b s d" type="button" data-ad="${esc(a.id)}">Xóa</button>${a.pushed ? `<span class="mute" style="font-size:14px">Đã gửi thông báo ${esc(dmy(a.pushed.slice(0, 10)))}</span>` : ''}</div>` : ''}
+    ${mod ? `<div class="row adm2"><button class="b s" type="button" data-ae="${esc(a.id)}">Sửa bài</button>${a.st === 'pub' && S.mode === 'srv' ? `<button class="b s" type="button" data-ap="${esc(a.id)}">${a.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}${pinBtn('data-apin', a.id, a.pin)}<button class="b s d" type="button" data-ad="${esc(a.id)}">Xóa</button>${a.pushed ? `<span class="mute" style="font-size:14px">Đã gửi thông báo ${esc(dmy(a.pushed.slice(0, 10)))}</span>` : ''}</div>` : ''}
     <div class="body">${artHtml(a.body)}</div></article>
     ${cmtSec(a, 'articles')}`;
   const t = $('cm-t');
