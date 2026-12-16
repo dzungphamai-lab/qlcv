@@ -251,21 +251,21 @@ ${T ? `<svg x="${B}" y="${B}" width="${W - 2 * B}" height="${H - 2 * B}" viewBox
     let top;
     if (bg === 'kim') {
       const s = 1.06, X = (sx) => cx + (sx - 520) * s, Y = (sy) => B - 4 + (sy - 15) * s;
-      const ffs = Math.min(26, 190 / (famS.length * .5)) * s;
+      const ffs = Math.min(24, 190 / (fam.length * .66)) * s;
       top = img('kim-dl', X(165), Y(28), 205 * s, 144 * s) + img('kim-dr', X(665), Y(28), 205 * s, 144 * s) + img('kim-scroll', X(372), Y(15), 296 * s, 145 * s) +
         `<g transform="translate(${cx} 0)">` +
         arc('pgA1', Y(70), 92 * s, 11 * s, E(l1), `font-size="${8.5 * s}" font-family="${TF}" font-weight="700" fill="#f6d27a" letter-spacing="2"`) +
-        arc('pgA2', Y(100), 112 * s, 12 * s, E(famS), `font-size="${ffs.toFixed(1)}" font-family="${SF}" font-weight="${SW}" fill="url(#pgT)" stroke="#4a0805" stroke-width=".45"`) +
+        arc('pgA2', Y(100), 112 * s, 12 * s, E(fam), `font-size="${ffs.toFixed(1)}" font-family="${SF}" font-weight="${SW}" fill="url(#pgT)" stroke="#4a0805" stroke-width=".45"`) +
         arc('pgA3', Y(114), 92 * s, 8 * s, E(br), `font-size="${7.5 * s}" font-family="${TF}" font-weight="700" fill="#f6d27a" letter-spacing="1.5"`) + '</g>' +
         (sub ? `<text x="${cx}" y="${Y(172)}" font-size="11" fill="#7a1a0c" text-anchor="middle" font-style="italic" stroke="#fff3b0" stroke-width="2.4" paint-order="stroke">${E(sub)}</text>` : '');
     } else {
-      const bw = Math.max(640, famS.length * 40 + 220), by = 110;
+      const bw = Math.max(640, fam.length * 46 + 220), by = 110;
       const banner = `<path d="M${-bw / 2} ${by + 20}Q0 ${by - 30} ${bw / 2} ${by + 20}V${by + 200}Q0 ${by + 150} ${-bw / 2} ${by + 200}Z" fill="url(#pgD)" stroke="url(#pgV)" stroke-width="8"/>
       <path d="M${-bw / 2 + 16} ${by + 32}Q0 ${by - 12} ${bw / 2 - 16} ${by + 32}V${by + 186}Q0 ${by + 142} ${-bw / 2 + 16} ${by + 186}Z" fill="none" stroke="#f2c75c" stroke-width="1.6"/>
       ${[-1, 1].map((s) => { const ex = s * bw / 2; return `<path d="M${ex} ${by + 20}C${ex + s * 40} ${by + 10} ${ex + s * 70} ${by + 40} ${ex + s * 58} ${by + 80}C${ex + s * 46} ${by + 120} ${ex + s * 70} ${by + 190} ${ex} ${by + 200}Z" fill="#8e120c" stroke="url(#pgV)" stroke-width="6"/><ellipse cx="${ex + s * 50}" cy="${by + 195}" rx="18" ry="30" fill="url(#pgV)" stroke="#7a4d0e" stroke-width="2"/><ellipse cx="${ex + s * 50}" cy="${by + 195}" rx="7" ry="14" fill="#8e120c"/>`; }).join('')}
       <g transform="translate(0 ${by - 22})"><path d="M-130 20C-86 -6-44 -10 0 -42C44 -10 86 -6 130 20Z" fill="url(#pgV)" stroke="#7a4d0e" stroke-width="2"/><circle cy="-6" r="25" fill="#c41d14" stroke="url(#pgV)" stroke-width="5"/><path d="M0 -25A9.5 9.5 0 0 1 0 -6A9.5 9.5 0 0 0 0 13A19 19 0 0 1 0 -25Z" fill="url(#pgV)"/></g>
       ${arc('pgA1', by + 54, bw / 2 - 70, 25 * ((bw / 2 - 70) / (bw / 2)) ** 2, E(l1), `font-size="19" font-family="${TF}" font-weight="700" fill="#f3cf72" letter-spacing="5"`)}
-      ${arc('pgA2', by + 120, bw / 2 - 50, 25 * ((bw / 2 - 50) / (bw / 2)) ** 2, E(famS), `font-size="${Math.min(64, (bw - 170) / (famS.length * .5)).toFixed(1)}" font-family="${SF}" font-weight="${SW}" fill="url(#pgT)" stroke="#4a0805" stroke-width="1.2"`)}
+      ${arc('pgA2', by + 120, bw / 2 - 50, 25 * ((bw / 2 - 50) / (bw / 2)) ** 2, E(fam), `font-size="${Math.min(58, (bw - 170) / (fam.length * .66)).toFixed(1)}" font-family="${SF}" font-weight="${SW}" fill="url(#pgT)" stroke="#4a0805" stroke-width="1.2"`)}
       ${arc('pgA3', by + 156, bw / 2 - 80, 25 * ((bw / 2 - 80) / (bw / 2)) ** 2, E(br), `font-size="17" font-family="${TF}" font-weight="700" fill="#f3cf72" letter-spacing="3"`)}
       ${sub ? `<text y="${by + 240}" font-size="17" fill="#7a1a0c" text-anchor="middle" font-style="italic" stroke="#fff6dc" stroke-width="4" paint-order="stroke">${E(sub)}</text>` : ''}`;
       let dr = '';
