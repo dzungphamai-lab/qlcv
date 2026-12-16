@@ -22,6 +22,7 @@ const POSTK = [['tb', 'Thông báo'], ['hop', 'Họp họ'], ['le', 'Giỗ tổ,
 /* ghim: biểu tượng đinh ghim thay cho chữ */
 const PINSVG = (on) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2v.8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
 const PIN = `<i class="pinI" role="img" aria-label="Đã ghim" title="Đã ghim">${PINSVG(1)}</i>`;
+const PINB = `<i class="pinB" role="img" aria-label="Đã ghim" title="Đã ghim">${PINSVG(1)}</i>`; /* đinh ghim nổi trên góc ảnh bìa */
 const pinBtn = (attr, id, on) => `<button class="b s ic${on ? ' pon' : ''}" type="button" ${attr}="${esc(id)}" aria-pressed="${!!on}" aria-label="Ghim lên đầu" title="${on ? 'Đang ghim, bấm để bỏ ghim' : 'Ghim lên đầu'}">${PINSVG(on)}</button>`;
 const POSTK2 = [...POSTK, ['yk', 'Xin ý kiến']];
 const FUNDK = [['khuyenhoc', 'Khuyến học'], ['huonghoa', 'Hương hỏa'], ['xaydung', 'Xây dựng, tu bổ'], ['hieuhy', 'Hiếu hỷ'], ['khac', 'Khác']];
@@ -743,8 +744,8 @@ const nCmt = (a) => S.mode === 'srv' ? (a.ncm || 0) : cmtsOf(a.id, a.kind ? 'pos
 const audTag = (a) => a.aud === 'member' ? 'Thành viên' : a.aud === 'roles' ? (a.roles || []).map((r) => roleName(r)).join(', ') || 'Nhóm riêng' : '';
 function artCard(a, big) {
   const cv = artCv(a), n = nCmt(a), at = audTag(a);
-  return `<a class="card art${big ? ' big' : ''}" href="#bai-${esc(a.id)}">${cv ? `<img class="cv" src="${cv}" alt="" loading="lazy">` : '<span class="cv ph" aria-hidden="true"></span>'}
-  <span class="ab"><span class="tg"><i class="k-bai">Bài viết</i>${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${a.pin ? PIN : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
+  return `<a class="card art${big ? ' big' : ''}" href="#bai-${esc(a.id)}">${a.pin ? PINB : ''}${cv ? `<img class="cv" src="${cv}" alt="" loading="lazy">` : '<span class="cv ph" aria-hidden="true"></span>'}
+  <span class="ab"><span class="tg"><i class="k-bai">Bài viết</i>${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
   <b>${esc(a.title || 'Bài chưa có tiêu đề')}</b><span class="ex">${esc(cut(artPlain(a), big ? 260 : 160))}</span>
   <small>${esc([a.byName || 'Ban liên lạc', artDate(a), n ? n + ' bình luận' : ''].filter(Boolean).join(' · '))}</small></span></a>`;
 }
@@ -754,7 +755,7 @@ function homeArts() {
   box.hidden = !as.length;
   if (!as.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="hh"><h3>Bài viết mới</h3><a href="#bai">Xem thêm ›</a></div>
-  <div class="hsc" id="hsc">${as.map((a) => `<a href="#bai-${esc(a.id)}">${artCv(a) ? `<img src="${artCv(a)}" alt="" loading="lazy">` : '<img class="nc" src="img/logo.webp" alt="">'}<span><b>${esc(a.title)}</b><small>${a.pin ? PIN : ''}${esc([a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>
+  <div class="hsc" id="hsc">${as.map((a) => `<a href="#bai-${esc(a.id)}">${a.pin ? PINB : ''}${artCv(a) ? `<img src="${artCv(a)}" alt="" loading="lazy">` : '<img class="nc" src="img/logo.webp" alt="">'}<span><b>${esc(a.title)}</b><small>${esc([a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>
   ${as.length > 1 ? `<div class="dots" aria-hidden="true">${as.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`;
   const sc = $('hsc');
   sc.onscroll = () => { const w = sc.firstElementChild.offsetWidth + 14, k = Math.round(sc.scrollLeft / w); box.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === k)); };
@@ -766,8 +767,8 @@ function drawArts() {
   if (!a || !seeA(a)) { box.innerHTML = '<a class="back" href="#tin">‹ Bảng tin</a><p class="lock" style="display:block">Bài viết này không còn, hoặc bạn chưa có quyền xem. <a href="#tk">Đăng nhập</a> để xem bài dành cho thành viên.</p>'; return; }
   const cv = imgUrl(a.cover), at = audTag(a), mod = S.can.art;
   box.innerHTML = `<a class="back" href="#tin">‹ Bảng tin</a><article class="rd">
-    ${cv ? `<img class="hero" src="${cv}" alt="">` : ''}
-    <div class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp, chỉ người viết bài thấy</i>' : ''}${a.pin ? PIN : ''}${at ? `<i>Dành cho: ${esc(at)}</i>` : ''}</div>
+    ${cv ? `<div class="hw"><img class="hero" src="${cv}" alt="">${a.pin ? PINB : ''}</div>` : ''}
+    <div class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp, chỉ người viết bài thấy</i>' : ''}${a.pin && !cv ? PIN : ''}${at ? `<i>Dành cho: ${esc(at)}</i>` : ''}</div>
     <h1>${esc(a.title)}</h1>
     <div class="by">${esc([a.byName || 'Ban liên lạc', artDate(a), a.upAt && a.upAt.slice(0, 10) !== String(a.pubAt || '').slice(0, 10) ? 'sửa ' + dmy(a.upAt.slice(0, 10)) : ''].filter(Boolean).join(' · '))}</div>
     ${mod ? `<div class="row adm2"><button class="b s" type="button" data-ae="${esc(a.id)}">Sửa bài</button>${a.st === 'pub' && S.mode === 'srv' ? `<button class="b s" type="button" data-ap="${esc(a.id)}">${a.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}${pinBtn('data-apin', a.id, a.pin)}<button class="b s d" type="button" data-ad="${esc(a.id)}">Xóa</button>${a.pushed ? `<span class="mute" style="font-size:14px">Đã gửi thông báo ${esc(dmy(a.pushed.slice(0, 10)))}</span>` : ''}</div>` : ''}
