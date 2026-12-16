@@ -6,10 +6,10 @@ python3 - <<'PY'
 import base64, json, os, hashlib
 root = os.path.abspath('..')
 files = {'/index.html': 'index.html', '/sw.js': 'sw.js', '/manifest.webmanifest': 'manifest.webmanifest', '/favicon.ico': 'icons/favicon-32.png'}
-for d in ('js', 'img', 'icons'):
+for d in ('js', 'img', 'icons', 'fonts'):
     for f in sorted(os.listdir(os.path.join(root, d))):
         files[f'/{d}/{f}'] = f'{d}/{f}'
-types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json'}
+types = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8'}
 src = {}
 for path, rel in files.items():
     src[path] = open(os.path.join(root, rel), 'rb').read()
