@@ -385,8 +385,10 @@ function draw() {
   if (S.in && !S.fsSynced && (S.mine.prefs)) { S.fsSynced = 1; const pf = prefs(); if (pf.fs && pf.fs !== S.fs) { S.fs = pf.fs; store.set('gp-fs', S.fs); applyFs(); } if (pf.md != null && pf.md !== S.md) { S.md = pf.md; store.set('gp-md', S.md); applyMd(); } }
   if (!S.layout) S.layout = site.layout || (innerWidth <= 600 ? 'h' : 'v');
   const seeMap = { cay: 'seeTree', tin: 'seeNews', bai: 'seeArt', lich: 'seeCal', quy: 'seeFund' };
+  if (S.view === 'bai' && !S.perm.seeArt && S.perm.seeNews) S.view = 'tin';
+  if (S.view === 'tin' && !S.perm.seeNews && S.perm.seeArt) S.view = 'bai';
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
-  for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
+  for (const a of document.querySelectorAll('#tabs a')) a.hidden = a.dataset.v === 'tin' ? !(S.perm.seeNews || S.perm.seeArt) : !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
   drawAcct(); drawInstall();
   const m = S.meta || {};
   $('ttl').innerHTML = esc(fam()) + (br() ? `<span class="tb"> - ${esc(br())}</span>` : '');
@@ -426,8 +428,8 @@ function drawHome() {
   <div class="st3"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>còn sống</span></div></div>`;
   $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
   const ps = Object.values(S.d.posts).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at))).slice(0, 5);
-  const ha = S.perm.seeArt ? arts().filter((a) => a.st === 'pub').slice(0, 2) : [];
-  $('hNews').innerHTML = ha.map((a) => `<a href="#bai-${esc(a.id)}"><span class="w">Bài viết</span><span class="t">${esc(a.title)}<small>${esc([a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('') + (ps.length ? ps.map((p) => `<a href="#tin"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? '<b style="color:var(--out)">Ghim · </b>' : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : ha.length ? '' : '<div class="mute">Chưa có thông báo nào.</div>');
+  homeArts();
+  $('hNews').innerHTML = (ps.length ? ps.map((p) => `<a href="#tin"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? '<b style="color:var(--out)">Ghim · </b>' : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : '<div class="mute">Chưa có thông báo nào.</div>');
   const acts = Object.values(S.d.acts).filter((a) => a.status !== 'closed');
   const fs = fundSum();
   $('hFund').innerHTML = (acts.length ? acts.slice(0, 3).map((a) => { const s = actSum(a.id), pc = a.target ? Math.min(100, Math.round(s.v / a.target * 100)) : 0; return `<a href="#quy" data-act="${esc(a.id)}"><span class="t">${esc(a.name)}<small>${money(s.v)}${a.target ? ' / ' + money(a.target) : ''}${a.end ? ' · hạn ' + esc(dmy(a.end)) : ''}</small>${a.target ? `<span class="bar" style="display:block;margin-top:4px;height:8px"><i style="width:${pc}%"></i></span>` : ''}</span></a>`; }).join('') : '<div class="mute">Hiện không có đợt đóng góp nào.</div>') +
@@ -556,7 +558,7 @@ function actCard(a) {
   <div class="row"><button class="b p s" type="button" data-act="${esc(a.id)}">Xem và đóng góp</button>${a.quota ? `<span class="mute" style="font-size:14px">Mức đề xuất ${money(a.quota)}/suất</span>` : ''}</div></div>`;
 }
 function drawNews() {
-  newsArts();
+  $('tsegN').innerHTML = tseg('tin');
   const st = stats(), m = S.meta || {};
   $('hero').innerHTML = `<div class="card"><h2>${esc('Dòng họ ' + fam())}</h2>${br() ? `<p style="margin:4px 0 0;font-weight:600;color:var(--ac)">${esc(br())}</p>` : ''}<p style="margin:8px 0 0;white-space:pre-wrap">${esc(m.intro || 'Nơi con cháu trong họ cùng xem phả đồ, theo dõi ngày giỗ, đọc thông báo và minh bạch các khoản đóng góp.')}</p>${m.origin ? `<p style="margin:10px 0 0"><b style="color:var(--ac)">Quê quán:</b> ${esc(m.origin)}</p>` : ''}</div>
   <div class="stats"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>người còn sống</span></div><div><b>${Object.values(S.d.posts).length}</b><span>tin đã đăng</span></div></div>`;
@@ -635,19 +637,25 @@ function artCard(a, big) {
   <b>${esc(a.title || 'Bài chưa có tiêu đề')}</b><span class="ex">${esc(cut(artPlain(a), big ? 260 : 160))}</span>
   <small>${esc([a.byName || 'Ban liên lạc', artDate(a), n ? n + ' bình luận' : ''].filter(Boolean).join(' · '))}</small></span></a>`;
 }
-/* mục bài viết đầu bảng tin */
-function newsArts() {
-  const as = S.perm.seeArt ? arts() : [];
-  $('artTop').innerHTML = as.length || S.can.art ? `<div class="h2"><h2>Bài viết</h2>${S.can.art ? '<button class="b p" type="button" data-an="1">Viết bài</button>' : ''}${as.length > 3 ? '<a class="b s" href="#bai">Xem tất cả</a>' : ''}</div>
-  ${as.length ? `<div class="arts">${as.slice(0, 3).map((a, i) => artCard(a, i === 0)).join('')}</div>` : '<div class="empty">Chưa có bài viết nào. Bấm “Viết bài” để đăng bài đầu tiên.</div>'}` : '';
+/* trang chủ: dải bài viết vuốt ngang, tối đa 3 bài, "Xem thêm" mở mục Bài viết */
+function homeArts() {
+  const as = S.perm.seeArt ? arts().filter((a) => a.st === 'pub').slice(0, 3) : [], box = $('hArt');
+  box.hidden = !as.length;
+  if (!as.length) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="hh"><h3>Bài viết mới</h3><a href="#bai">Xem thêm ›</a></div>
+  <div class="hsc" id="hsc">${as.map((a) => `<a href="#bai-${esc(a.id)}">${imgUrl(a.cover) ? `<img src="${imgUrl(a.cover)}" alt="" loading="lazy">` : '<img class="nc" src="img/logo.webp" alt="">'}<span><b>${esc(a.title)}</b><small>${esc([a.pin ? 'Ghim' : '', a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>
+  ${as.length > 1 ? `<div class="dots" aria-hidden="true">${as.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`;
+  const sc = $('hsc');
+  sc.onscroll = () => { const w = sc.firstElementChild.offsetWidth + 14, k = Math.round(sc.scrollLeft / w); box.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === k)); };
 }
+const tseg = (k) => !(S.perm.seeArt && S.perm.seeNews) ? '' : `<nav class="seg tseg" aria-label="Tin bài"><a href="#bai"${k === 'bai' ? ' class="on" aria-current="page"' : ''}>Bài viết</a>${S.perm.seeNews ? `<a href="#tin"${k === 'tin' ? ' class="on" aria-current="page"' : ''}>Thông báo</a>` : ''}</nav>`;
 function drawArts() {
   const box = $('artBox'), a = S.art && S.d.articles[S.art];
   /* giữ chữ đang gõ trong ô bình luận khi trang tự làm mới */
   const old = $('cm-t'), keep = old ? { v: old.value, f: document.activeElement === old, s: old.selectionStart } : null;
   if (!a || !seeA(a)) {
     const as = arts();
-    box.innerHTML = `<div class="h2" style="margin-top:0"><h2>Bài viết</h2>${S.can.art ? '<button class="b p" type="button" data-an="1">Viết bài</button>' : ''}</div>
+    box.innerHTML = tseg('bai') + `<div class="h2" style="margin-top:0"><h2>Tất cả bài viết</h2>${S.can.art ? '<button class="b p" type="button" data-an="1">Viết bài</button>' : ''}</div>
     ${S.art ? '<p class="lock" style="display:block">Bài viết này không còn, hoặc bạn chưa có quyền xem. <a href="#tk">Đăng nhập</a> để xem bài dành cho thành viên.</p>' : ''}
     ${as.length ? `<div class="arts all">${as.map((x, i) => artCard(x, i === 0)).join('')}</div>` : '<div class="empty">Chưa có bài viết nào.</div>'}`;
     return;
