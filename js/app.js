@@ -583,8 +583,9 @@ function pollHtml(p, full) {
 }
 function postCard(p, full) {
   const mineP = S.uid && p.by === S.uid, d = pDate(p.date), fut = d && d >= today0(), yk = p.kind === 'yk', n = nCmt(p), t = full ? esc(p.title) : `<a href="#tin-${esc(p.id)}">${esc(p.title)}</a>`;
-  return `<article class="card post${p.pinned ? ' pin' : ''}"><div class="row" style="justify-content:space-between"><button type="button" class="tag k-${esc(p.kind || 'tb')}" data-pk="${esc(p.kind || 'tb')}" title="Xem các tin loại này">${esc(lbl(POSTK2, p.kind) || 'Tin')}</button>${p.pinned ? PIN : ''}</div>
-    ${d ? `<div class="ev"><div class="dt"><b>${d.getDate()}</b><span>Th ${d.getMonth() + 1}</span></div><div><h3>${t}</h3><div class="mute" style="font-size:14px">${esc([WD[d.getDay()] + ' ' + dmy(p.date), (() => { const l = lun(d); return `${l.d}/${l.m} âm lịch`; })(), p.place].filter(Boolean).join(' · '))}</div></div></div>` : `<h3>${t}</h3>`}
+  const tg = `<div class="ptg"><button type="button" class="tag k-${esc(p.kind || 'tb')}" data-pk="${esc(p.kind || 'tb')}" title="Xem các tin loại này">${esc(lbl(POSTK2, p.kind) || 'Tin')}</button></div>`;
+  return `<article class="card post${p.pinned ? ' pin' : ''}">${p.pinned ? PINB : ''}
+    ${d ? `<div class="ev"><div class="dt"><b>${d.getDate()}</b><span>Th ${d.getMonth() + 1}</span></div><div><h3>${t}</h3>${tg}<div class="mute" style="font-size:14px">${esc([WD[d.getDay()] + ' ' + dmy(p.date), (() => { const l = lun(d); return `${l.d}/${l.m} âm lịch`; })(), p.place].filter(Boolean).join(' · '))}</div></div></div>` : `<h3>${t}</h3>${tg}`}
     ${p.body ? `<p class="body">${esc(full || p.body.length < 400 ? p.body : cut(p.body, 380))}</p>` : ''}
     ${yk ? pollHtml(p, full) : ''}
     <div class="meta"><span>${esc(S.names[p.by] || 'Thành viên')}</span><span>${esc(p.at ? dmy(p.at.slice(0, 10)) : '')}</span></div>
@@ -745,8 +746,7 @@ const audTag = (a) => a.aud === 'member' ? 'Thành viên' : a.aud === 'roles' ? 
 function artCard(a, big) {
   const cv = artCv(a), n = nCmt(a), at = audTag(a);
   return `<a class="card art${big ? ' big' : ''}" href="#bai-${esc(a.id)}">${a.pin ? PINB : ''}${cv ? `<img class="cv" src="${cv}" alt="" loading="lazy">` : '<span class="cv ph" aria-hidden="true"></span>'}
-  <span class="ab"><span class="tg"><i class="k-bai">Bài viết</i>${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
-  <b>${esc(a.title || 'Bài chưa có tiêu đề')}</b><span class="ex">${esc(cut(artPlain(a), big ? 260 : 160))}</span>
+  <span class="ab"><b>${esc(a.title || 'Bài chưa có tiêu đề')}</b><span class="tg"><i class="k-bai">Bài viết</i>${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${at ? `<i>${esc(at)}</i>` : ''}</span><span class="ex">${esc(cut(artPlain(a), big ? 260 : 160))}</span>
   <small>${esc([a.byName || 'Ban liên lạc', artDate(a), n ? n + ' bình luận' : ''].filter(Boolean).join(' · '))}</small></span></a>`;
 }
 /* trang chủ: dải bài viết vuốt ngang, tối đa 3 bài, "Xem thêm" mở mục Bài viết */
@@ -768,8 +768,8 @@ function drawArts() {
   const cv = imgUrl(a.cover), at = audTag(a), mod = S.can.art;
   box.innerHTML = `<a class="back" href="#tin">‹ Bảng tin</a><article class="rd">
     ${cv ? `<div class="hw"><img class="hero" src="${cv}" alt="">${a.pin ? PINB : ''}</div>` : ''}
-    <div class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp, chỉ người viết bài thấy</i>' : ''}${a.pin && !cv ? PIN : ''}${at ? `<i>Dành cho: ${esc(at)}</i>` : ''}</div>
     <h1>${esc(a.title)}</h1>
+    <div class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp, chỉ người viết bài thấy</i>' : ''}${a.pin && !cv ? PIN : ''}${at ? `<i>Dành cho: ${esc(at)}</i>` : ''}</div>
     <div class="by">${esc([a.byName || 'Ban liên lạc', artDate(a), a.upAt && a.upAt.slice(0, 10) !== String(a.pubAt || '').slice(0, 10) ? 'sửa ' + dmy(a.upAt.slice(0, 10)) : ''].filter(Boolean).join(' · '))}</div>
     ${mod ? `<div class="row adm2"><button class="b s" type="button" data-ae="${esc(a.id)}">Sửa bài</button>${a.st === 'pub' && S.mode === 'srv' ? `<button class="b s" type="button" data-ap="${esc(a.id)}">${a.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}${pinBtn('data-apin', a.id, a.pin)}<button class="b s d" type="button" data-ad="${esc(a.id)}">Xóa</button>${a.pushed ? `<span class="mute" style="font-size:14px">Đã gửi thông báo ${esc(dmy(a.pushed.slice(0, 10)))}</span>` : ''}</div>` : ''}
     <div class="body">${artHtml(a.body)}</div></article>
