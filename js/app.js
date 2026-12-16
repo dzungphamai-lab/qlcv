@@ -786,7 +786,7 @@ function cmtSec(a, on) {
     const re = S.reTo && byId[S.reTo];
     body = (cs.length ? top.map((c) => cm(c)).join('') : '<p class="mute">Chưa có bình luận nào.</p>') +
       (a.cmt === false ? `<p class="mute">${what} này đã tắt bình luận.</p>` : !ok ? '<p class="mute">Nhóm của bạn chưa được phép bình luận.</p>' :
-        `<form class="cf" id="cmF" data-on="${on}" data-aid="${esc(a.id)}">${re ? `<div class="rt">Đang trả lời <b>${esc(re.name)}</b> <button type="button" class="lnk" data-cr="">Hủy</button></div>` : ''}<textarea id="cm-t" rows="3" maxlength="2000" placeholder="Viết bình luận, góp ý hoặc chia sẻ…"></textarea><div class="row" style="justify-content:flex-end"><button class="b p" type="submit">Gửi bình luận</button></div></form>`);
+        `<form class="cf" id="cmF" data-on="${on}" data-aid="${esc(a.id)}">${re ? `<div class="rt">Đang trả lời <b>${esc(re.name)}</b> <button type="button" class="lnk" data-cr="">Hủy</button></div>` : ''}<textarea id="cm-t" rows="3" maxlength="2000" placeholder="Viết bình luận, góp ý hoặc chia sẻ…"></textarea><div class="row" style="justify-content:flex-end"><button class="b p" type="submit"${S.cmBusy ? ' disabled' : ''}>${S.cmBusy ? 'Đang gửi…' : 'Gửi bình luận'}</button></div></form>`);
   }
   return `<section class="cms" id="cms"><h2>Trao đổi${n ? ` (${n})` : ''}</h2>${body}</section>`;
 }
@@ -797,7 +797,7 @@ function ago(iso) {
 }
 /* bình luận: máy chủ ghi tên và giờ; chế độ không máy chủ ghi thẳng vào dữ liệu */
 const cmtApi = {
-  add: (o) => S.mode === 'srv' ? srvFetch('/cmt', { method: 'POST', body: JSON.stringify(o) }).then(srvLoad) : api.put('comments', { id: uid(), uid: S.uid, name: myName() || 'Thành viên', pid: S.me || '', at: new Date().toISOString(), ...o }),
+  add: (o, sent) => S.mode === 'srv' ? srvFetch('/cmt', { method: 'POST', body: JSON.stringify(o) }).then(() => { if (sent) sent(); return srvLoad(); }) : api.put('comments', { id: uid(), uid: S.uid, name: myName() || 'Thành viên', pid: S.me || '', at: new Date().toISOString(), ...o }),
   del: (id) => S.mode === 'srv' ? srvFetch('/cmt?id=' + encodeURIComponent(id), { method: 'DELETE' }).then(srvLoad) : Promise.all(Object.values(S.d.comments).filter((c) => c.id === id || c.re === id).map((c) => api.del('comments', c.id)))
 };
 /* ảnh: thu về cạnh dài 1600 px, JPEG, rồi tải lên máy chủ */
@@ -1028,12 +1028,18 @@ document.addEventListener('change', async (e) => {
     e.target.value = '';
   }
 });
-document.addEventListener('submit', (e) => {
+/* gửi bình luận: khóa nút trong lúc gửi để bấm nhiều lần (mạng chậm) không tạo bình luận trùng */
+const cmBusy = (on) => { S.cmBusy = on; const b = document.querySelector('#cmF button[type=submit]'); if (b) { b.disabled = on; b.textContent = on ? 'Đang gửi…' : 'Gửi bình luận'; } };
+document.addEventListener('submit', async (e) => {
   if (e.target.id !== 'cmF') return;
   e.preventDefault();
+  if (S.cmBusy) return;
   const t = $('cm-t'), text = t.value.trim(), f = e.target; if (!text || !f.dataset.aid) return;
-  const re = S.reTo || '';
-  act(() => cmtApi.add({ aid: f.dataset.aid, ...(f.dataset.on === 'posts' ? { on: 'posts' } : {}), text, re }), 'Đã gửi bình luận').then((ok) => { if (ok) { S.reTo = ''; const t2 = $('cm-t'); if (t2) t2.value = ''; render(); } });
+  const re = S.reTo || '', clear = () => { const t2 = $('cm-t'); if (t2) t2.value = ''; };
+  cmBusy(true);
+  const ok = await act(() => cmtApi.add({ aid: f.dataset.aid, ...(f.dataset.on === 'posts' ? { on: 'posts' } : {}), text, re }, clear), 'Đã gửi bình luận');
+  cmBusy(false);
+  if (ok) { S.reTo = ''; clear(); render(); }
 });
 
 function drawCal() {

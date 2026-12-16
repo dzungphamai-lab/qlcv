@@ -200,8 +200,14 @@ async function api(req, env, url, ctx) {
     if ((on === 'articles' && !seeArt(a, s, PT)) || !can(s, PT, 'comment')) return err(403, 'invalid_argument', 'Không có quyền bình luận');
     if (a.cmt === false) return err(403, 'invalid_argument', 'Mục này đã tắt bình luận');
     const text = String(b.text || '').trim().slice(0, 2000); if (!text) return err(400, 'bad_request', 'Chưa có nội dung');
-    const id = 'c' + rand(8), at = new Date().toISOString(), re = okId(b.re) ? b.re : '';
-    await env.DB.prepare("INSERT INTO docs(col,id,data,at) VALUES('comments',?,?,?)").bind(id, JSON.stringify({ aid: a.id, ...(on === 'posts' ? { on } : {}), uid: s.uid, name: s.name, pid: s.pid || '', text, re, at }), at).run();
+    const at = new Date().toISOString(), re = okId(b.re) ? b.re : '';
+    /* chống trùng: cùng người, cùng chỗ, cùng nội dung trong 2 phút chỉ ghi một lần (bấm gửi nhiều lần khi mạng chậm) */
+    const dup = await env.DB.prepare("SELECT id FROM docs WHERE col='comments' AND json_extract(data,'$.aid')=? AND json_extract(data,'$.uid')=? AND json_extract(data,'$.text')=? AND at>?").bind(a.id, s.uid, text, new Date(Date.now() - 120e3).toISOString()).first();
+    if (dup) return json({ ok: true, id: dup.id, dup: true });
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([s.uid, on, a.id, re, text, Math.floor(Date.now() / 120e3)].join('|'))));
+    const id = 'c' + [...h.slice(0, 8)].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const ins = await env.DB.prepare("INSERT OR IGNORE INTO docs(col,id,data,at) VALUES('comments',?,?,?)").bind(id, JSON.stringify({ aid: a.id, ...(on === 'posts' ? { on } : {}), uid: s.uid, name: s.name, pid: s.pid || '', text, re, at }), at).run();
+    if (!ins.meta || !ins.meta.changes) return json({ ok: true, id, dup: true });
     const others = new Set([a.by]);
     for (const r of (await env.DB.prepare("SELECT data FROM docs WHERE col='comments' AND json_extract(data,'$.aid')=?").bind(a.id).all()).results) others.add(JSON.parse(r.data).uid);
     others.delete(s.uid);
