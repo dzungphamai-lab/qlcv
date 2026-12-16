@@ -38,13 +38,14 @@ const DEFP = {
 };
 const DEFREM = { alertDays: 3, upDays: 60, gio: T, ev: T, act: T, lead: '15' };
 const DEFSITE = { allowReg: T, autoApprove: F, skin: '', layout: '', contactName: '', contactPhone: '', guestNote: '' };
-const SUBS = [['ca', 'Cá nhân'], ['tv', 'Thành viên'], ['vt', 'Vai trò, phân quyền'], ['nl', 'Nhắc lịch'], ['ch', 'Cấu hình trang']];
+const SUBS = [['gd', 'Giao diện, cỡ chữ'], ['xh', 'Tra cách xưng hô'], ['tke', 'Thống kê theo đời'], ['tv', 'Thành viên'], ['vt', 'Vai trò, phân quyền'], ['nl', 'Cấu hình nhắc lịch'], ['ch', 'Thông tin dòng họ, cấu hình trang']];
+const ADMSUB = ['tv', 'vt', 'nl', 'ch'];
 
 /* ================= state ================= */
 const S = {
   d: Object.fromEntries(COLS.map((c) => [c, {}])), meta: {}, mine: {}, loaded: false,
   view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: +store.get('gp-zv', 1) || 1, fs: +store.get('gp-fs', 1) || 1, md: store.get('gp-md', ''), focus: null,
-  layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: '', tkTab: 'in', sub: 'ca', mf: 'pend', preview: '',
+  layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: '', tkTab: 'in', sub: '', mf: 'pend', preview: '',
   who: { uid: '', owner: false, canW: false, canA: false, out: false }, role: 'guest', perm: {},
   can: { w: true, a: true }, uid: null, names: {}, pk: 'all', cal: null, calSel: ymd(today0()),
   alertOff: false, mode: 'local'
@@ -385,10 +386,8 @@ function draw() {
   if (S.in && !S.fsSynced && (S.mine.prefs)) { S.fsSynced = 1; const pf = prefs(); if (pf.fs && pf.fs !== S.fs) { S.fs = pf.fs; store.set('gp-fs', S.fs); applyFs(); } if (pf.md != null && pf.md !== S.md) { S.md = pf.md; store.set('gp-md', S.md); applyMd(); } }
   if (!S.layout) S.layout = site.layout || (innerWidth <= 600 ? 'h' : 'v');
   const seeMap = { cay: 'seeTree', tin: 'seeNews', bai: 'seeArt', lich: 'seeCal', quy: 'seeFund' };
-  if (S.view === 'bai' && !S.perm.seeArt && S.perm.seeNews) S.view = 'tin';
-  if (S.view === 'tin' && !S.perm.seeNews && S.perm.seeArt) S.view = 'bai';
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
-  for (const a of document.querySelectorAll('#tabs a')) a.hidden = a.dataset.v === 'tin' ? !(S.perm.seeNews || S.perm.seeArt) : !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
+  for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
   drawAcct(); drawInstall();
   const m = S.meta || {};
   $('ttl').innerHTML = esc(fam()) + (br() ? `<span class="tb"> - ${esc(br())}</span>` : '');
@@ -396,7 +395,7 @@ function draw() {
   document.title = 'Gia phả họ ' + fam() + (br() ? ' - ' + br() : '');
   const t = today0(), L = lun(t);
   $('today').innerHTML = `<b>${L.d}/${L.m} âm lịch</b><span>Năm ${esc(Lunar.canChi(L.y))} · ${WD[t.getDay()]} ${dmy(ymd(t))}</span>`;
-  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view || (S.view === 'bai' && a.dataset.v === 'tin'));
+  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view || ((S.view === 'lich' || S.view === 'quy') && a.dataset.v === 'them'));
   for (const v of VIEWS) $('v-' + v).hidden = v !== S.view;
   for (const e of document.querySelectorAll('.adm')) e.hidden = !S.can.a;
   $('addPost').hidden = !S.can.post; $('addRoot').hidden = !S.can.w; $('addRoot2').hidden = !S.can.w;
@@ -558,7 +557,6 @@ function actCard(a) {
   <div class="row"><button class="b p s" type="button" data-act="${esc(a.id)}">Xem và đóng góp</button>${a.quota ? `<span class="mute" style="font-size:14px">Mức đề xuất ${money(a.quota)}/suất</span>` : ''}</div></div>`;
 }
 function drawNews() {
-  $('tsegN').innerHTML = tseg('tin');
   const st = stats(), m = S.meta || {};
   $('hero').innerHTML = `<div class="card"><h2>${esc('Dòng họ ' + fam())}</h2>${br() ? `<p style="margin:4px 0 0;font-weight:600;color:var(--ac)">${esc(br())}</p>` : ''}<p style="margin:8px 0 0;white-space:pre-wrap">${esc(m.intro || 'Nơi con cháu trong họ cùng xem phả đồ, theo dõi ngày giỗ, đọc thông báo và minh bạch các khoản đóng góp.')}</p>${m.origin ? `<p style="margin:10px 0 0"><b style="color:var(--ac)">Quê quán:</b> ${esc(m.origin)}</p>` : ''}</div>
   <div class="stats"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>người còn sống</span></div><div><b>${Object.values(S.d.posts).length}</b><span>tin đã đăng</span></div></div>`;
@@ -648,14 +646,13 @@ function homeArts() {
   const sc = $('hsc');
   sc.onscroll = () => { const w = sc.firstElementChild.offsetWidth + 14, k = Math.round(sc.scrollLeft / w); box.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === k)); };
 }
-const tseg = (k) => !(S.perm.seeArt && S.perm.seeNews) ? '' : `<nav class="seg tseg" aria-label="Tin bài"><a href="#bai"${k === 'bai' ? ' class="on" aria-current="page"' : ''}>Bài viết</a>${S.perm.seeNews ? `<a href="#tin"${k === 'tin' ? ' class="on" aria-current="page"' : ''}>Thông báo</a>` : ''}</nav>`;
 function drawArts() {
   const box = $('artBox'), a = S.art && S.d.articles[S.art];
   /* giữ chữ đang gõ trong ô bình luận khi trang tự làm mới */
   const old = $('cm-t'), keep = old ? { v: old.value, f: document.activeElement === old, s: old.selectionStart } : null;
   if (!a || !seeA(a)) {
     const as = arts();
-    box.innerHTML = tseg('bai') + `<div class="h2" style="margin-top:0"><h2>Tất cả bài viết</h2>${S.can.art ? '<button class="b p" type="button" data-an="1">Viết bài</button>' : ''}</div>
+    box.innerHTML = `<div class="h2" style="margin-top:0"><h2>Tin bài</h2>${S.can.art ? '<button class="b p" type="button" data-an="1">Viết bài</button>' : ''}</div>
     ${S.art ? '<p class="lock" style="display:block">Bài viết này không còn, hoặc bạn chưa có quyền xem. <a href="#tk">Đăng nhập</a> để xem bài dành cho thành viên.</p>' : ''}
     ${as.length ? `<div class="arts all">${as.map((x, i) => artCard(x, i === 0)).join('')}</div>` : '<div class="empty">Chưa có bài viết nào.</div>'}`;
     return;
@@ -893,9 +890,10 @@ function drawMore() {
   $('fsSeg').innerHTML = FS.map(([v, l]) => `<button type="button" data-fs="${v}" class="${S.fs === v ? 'on' : ''}" style="font-size:${Math.round(15 * v)}px">${l}</button>`).join('');
   $('skins').innerHTML = SKINS.map(([k, n, c]) => `<button type="button" data-skin="${k}" class="${curSkin() === k ? 'on' : ''}"><div class="sw" style="background:${c[0]}">${c.slice(1).map((x) => `<u style="background:${x}"></u>`).join('')}</div><span>${n}</span></button>`).join('');
   const ae = document.activeElement;
-  const subs = SUBS.filter(([k]) => k === 'ca' || S.can.users);
-  if (!subs.some(([k]) => k === S.sub)) S.sub = 'ca';
-  $('subnav').innerHTML = subs.length > 1 ? subs.map(([k, l]) => `<button type="button" data-sub="${k}" class="${S.sub === k ? 'on' : ''}">${l}${k === 'tv' && pendingCount() ? ` (${pendingCount()})` : ''}</button>`).join('') : '';
+  if (ADMSUB.includes(S.sub) && !S.can.users) S.sub = '';
+  if (S.sub && !SUBS.some(([k]) => k === S.sub)) S.sub = '';
+  $('hub').hidden = !!S.sub; if (!S.sub) drawHub();
+  $('subh').hidden = !S.sub; $('subt').textContent = ADMSUB.includes(S.sub) ? '' : lbl(SUBS, S.sub);
   for (const [k] of SUBS) $('s-' + k).hidden = k !== S.sub;
   if (S.sub === 'tv') drawMembers(); else if (S.sub === 'vt') drawMatrix(); else if (S.sub === 'nl') drawRemCfg(); else if (S.sub === 'ch') drawSiteCfg();
   const k1 = $('k1').value, k2 = $('k2').value;
@@ -907,6 +905,28 @@ function drawMore() {
   $('gstat').innerHTML = Object.keys(by).length ? Object.keys(by).sort((a, b) => a - b).map((g) => `<div class="gbar"><span>Đời ${g}</span><div class="bar" title="${by[g].m} nam, ${by[g].f} nữ"><i style="width:${by[g].n / mx * 100}%"></i></div><b>${by[g].n}</b></div>`).join('') + `<p class="mute" style="margin:10px 0 0;font-size:14px">Tính cả dâu, rể. ${Object.values(P()).filter((p) => p.gender === 'f').length} nữ, ${Object.values(P()).filter((p) => p.gender !== 'f').length} nam.</p>` : '<p class="mute" style="margin:0">Chưa có dữ liệu.</p>';
   const m = S.meta || {};
   $('metaBox').innerHTML = `<dl style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0"><dt class="mute">Dòng họ</dt><dd style="margin:0">${esc(fam())}</dd><dt class="mute">Chi, ngành</dt><dd style="margin:0">${esc(br() || 'Chưa ghi')}</dd><dt class="mute">Quê quán</dt><dd style="margin:0">${esc(m.origin || 'Chưa ghi')}</dd><dt class="mute">Lời giới thiệu</dt><dd style="margin:0;white-space:pre-wrap">${esc(m.intro || 'Chưa ghi')}</dd></dl>`;
+}
+/* Tiện ích: các nhóm chức năng, chọn ô để mở trang tương ứng */
+const HI = {
+  lich: '<path d="M4 6h16v15H4zM4 10h16M8 3v4M16 3v4"/>', nho: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>',
+  quy: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>', qr: '<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+  xh: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 15.5c.9-.6 1.9-1 3-1 2.8 0 5 2.2 5 5"/>', tk: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  tranh: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M7 8h10M9 12h6M8 16h8"/>', tkh: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+  gd: '<path d="M4 20l5-14 5 14M6 15h6M15 20l3-8 3 8M16 17.5h4"/>', app: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  tv: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.4 2.6 4 5.2"/>', vt: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  nl: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 3L2 6M19 3l3 3"/>', ch: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
+};
+function drawHub() {
+  const soon = S.perm.remind ? remindOcc(today0(), remCfg().alertDays + 1).length : 0, pc = S.can.users ? pendingCount() : 0;
+  const t = (href, ic, b, sm, extra = '') => `<a href="${href}"${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HI[ic]}</svg><span><b>${b}</b><small>${sm}</small></span></a>`;
+  const G = [
+    ['Lịch và nhắc việc', [S.perm.seeCal && t('#lich', 'lich', 'Lịch âm dương' + (soon ? `<em>${soon}</em>` : ''), 'Ngày tốt xấu, ngày giỗ, việc họ'), S.perm.remind && t('#lich', 'nho', 'Ghi nhớ của tôi', 'Nhắc việc riêng, cúng rằm, sinh nhật')]],
+    ['Quỹ họ', [S.perm.seeFund && t('#quy', 'quy', 'Quỹ họ, sổ thu chi', 'Số dư các quỹ, thu chi công khai'), S.perm.seeFund && t('#quy', 'qr', 'Đóng góp, quét QR', 'Các đợt vận động, chuyển khoản')]],
+    ['Dòng họ', [S.perm.seeTree && t('#cay', 'tranh', 'Tranh phả đồ', 'Xem và tải ảnh phả đồ để in', ' data-tranh="1"'), t('#them-xh', 'xh', 'Tra cách xưng hô', 'Hai người trong họ gọi nhau thế nào'), t('#them-tke', 'tk', 'Thống kê theo đời', 'Số người mỗi đời, nam nữ')]],
+    ['Cá nhân', [t('#tk', 'tkh', 'Tài khoản', S.in ? 'Hồ sơ, mật khẩu, thông báo' : 'Đăng nhập thành viên'), t('#them-gd', 'gd', 'Giao diện, cỡ chữ', 'Sáng tối, chữ to, màu giao diện'), canInstall() && `<button type="button" data-inst="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HI.app}</svg><span><b>Cài ứng dụng</b><small>Đưa gia phả lên màn hình chính</small></span></button>`]],
+    ['Quản trị', S.can.users ? [t('#them-tv', 'tv', 'Thành viên' + (pc ? `<em>${pc}</em>` : ''), 'Cấp tài khoản, duyệt đăng ký'), t('#them-vt', 'vt', 'Vai trò, phân quyền', 'Nhóm nào được xem, được làm gì'), t('#them-nl', 'nl', 'Cấu hình nhắc lịch', 'Báo trước mấy ngày, nhắc những gì'), t('#them-ch', 'ch', 'Thông tin dòng họ', 'Lời giới thiệu, cấu hình trang, dữ liệu')] : []]
+  ];
+  $('hub').innerHTML = G.map(([h, xs]) => { xs = xs.filter(Boolean); return xs.length ? `<section class="hubg"><h3>${h}</h3><div class="hubt">${xs.join('')}</div></section>` : ''; }).join('');
 }
 function drawKin() {
   const a = $('k1').value, b = $('k2').value, A = P()[a], B = P()[b];
@@ -1572,7 +1592,7 @@ for (const id of ['lf', 'lt', 'ly']) $(id).addEventListener('change', drawLedger
 $('lq').addEventListener('input', drawLedger);
 $('csv').addEventListener('click', () => saveFile('so-quy-dong-ho.csv', csvText()));
 
-$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const fz = e.target.closest('[data-fs]'); if (fz) setFs(+fz.dataset.fs); const mz = e.target.closest('[data-md]'); if (mz) setMd(mz.dataset.md); const sb = e.target.closest('[data-sub]'); if (sb) { S.sub = sb.dataset.sub; render(); } });
+$('v-them').addEventListener('click', (e) => { const x = e.target.closest('[data-skin]'); if (x) { S.skin = x.dataset.skin; store.set('gp-skin', S.skin); if (S.in) mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', skin: S.skin }).catch(() => {}); render(); } const fz = e.target.closest('[data-fs]'); if (fz) setFs(+fz.dataset.fs); const mz = e.target.closest('[data-md]'); if (mz) setMd(mz.dataset.md); const tp = e.target.closest('[data-tranh]'); if (tp) { S.layout = 't'; store.set('gp-layout', 't'); S.z = +store.get('gp-zt', 1) || 1; S.centered = false; } });
 $('k1').addEventListener('change', drawKin); $('k2').addEventListener('change', drawKin);
 $('editMeta').addEventListener('click', () => form('Thông tin dòng họ', [{ k: 'family', l: 'Tên dòng họ', w: 1, ph: 'vd. Phạm Khang' }, { k: 'branch', l: 'Chi, ngành', w: 1, ph: 'vd. Chi II - Ngành 2' }, { k: 'origin', l: 'Quê quán, nhà thờ họ', w: 1 }, { k: 'intro', l: 'Lời giới thiệu, gia huấn', t: 'area', w: 1 }], { ...S.meta, family: fam(), branch: br() }, (v) => act(() => api.meta(v), 'Đã lưu')));
 $('copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(JSON.stringify({ meta: S.meta, ...Object.fromEntries(COLS.map((c) => [c, Object.values(S.d[c])])) }, null, 1)); toast('Đã sao chép toàn bộ dữ liệu'); } catch { toast('Trình duyệt không cho sao chép'); } });
@@ -1690,6 +1710,7 @@ $('v-tk').addEventListener('change', (e) => { if (e.target.id === 'pv') { S.prev
 function route() {
   let h = location.hash.slice(1); if (h === 'tk' && S.view && S.view !== 'tk') S.back = S.view;
   const ba = /^bai-(.+)$/.exec(h); if (ba) h = 'bai'; else if (h === 'bai') S.art = '';
+  const tm = /^them-(\w+)$/.exec(h); if (tm) { h = 'them'; S.sub = tm[1]; } else if (h === 'them') S.sub = '';
   if (ba && S.art !== ba[1]) { S.art = ba[1]; S.reTo = ''; }
   S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
 addEventListener('hashchange', route);
