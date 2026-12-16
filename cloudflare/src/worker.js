@@ -4,7 +4,7 @@ import Lunar from './lunar.mjs';
 import { remindFor, vnToday } from './remind.js';
 import { sendPush, pubFromJwk, okEndpoint } from './push.js';
 const PUSH_SUB = 'https://giapha.dzungpt.id.vn';
-const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges', 'contacts', 'roles', 'members', 'config'];
+const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges', 'contacts', 'roles', 'members', 'config', 'articles', 'comments'];
 const MEMBER_READ = ['funds', 'acts', 'tx', 'pledges', 'contacts', 'roles'];
 const WRITE = {
   people: ['admin', 'bientap'], contacts: ['admin', 'bientap'],
@@ -14,6 +14,29 @@ const WRITE = {
 };
 const ROLES = ['admin', 'thuquy', 'bientap', 'member', 'guest'];
 const ITER = 100000, DAY = 86400;
+/* quyền với bài viết: mặc định theo vai trò, trưởng họ đổi được trong bảng phân quyền (config/roles.perms) */
+const DEFA = {
+  seeArt: { thuquy: 1, bientap: 1, member: 1, guest: 1 },
+  comment: { thuquy: 1, bientap: 1, member: 1, guest: 0 },
+  article: { thuquy: 0, bientap: 1, member: 0, guest: 0 }
+};
+async function permTable(env) { const r = await env.DB.prepare("SELECT data FROM docs WHERE col='config' AND id='roles'").first(); try { return (r && JSON.parse(r.data).perms) || {}; } catch { return {}; } }
+function can(s, PT, k) {
+  const role = active(s) ? s.role : 'guest';
+  if (role === 'admin') return true;
+  if (role === 'guest' && k !== 'seeArt') return false;
+  const o = PT[role] || {};
+  return k in o ? !!o[k] : !!(DEFA[k] || {})[role];
+}
+/* ai xem được một bài: người viết, người có quyền viết bài, hoặc đúng đối tượng bài chọn khi đăng */
+function seeArt(a, s, PT) {
+  if (can(s, PT, 'article') || (active(s) && a.by === s.uid)) return true;
+  if (a.st !== 'pub' || !can(s, PT, 'seeArt')) return false;
+  const aud = a.aud || 'all';
+  if (aud === 'all') return true;
+  if (!active(s)) return false;
+  return aud === 'member' || (Array.isArray(a.roles) && a.roles.includes(s.role));
+}
 
 const json = (o, s = 200, h = {}) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 const err = (s, code, message) => json({ code, message }, s);
@@ -51,6 +74,14 @@ async function readAll(env, s) {
     if (col === 'members' && !(active(s) && (s.role === 'admin' || id === s.uid))) continue;
     out[col][id] = { ...JSON.parse(data), id };
   }
+  /* bài viết theo đối tượng; bình luận chỉ thành viên đã đăng nhập xem được, khách chỉ thấy số bình luận */
+  const PT = await permTable(env), cms = out.comments; out.comments = {};
+  for (const [id, a] of Object.entries(out.articles)) if (!seeArt(a, s, PT)) delete out.articles[id];
+  for (const c of Object.values(cms)) {
+    const a = out.articles[c.aid]; if (!a) continue;
+    a.ncm = (a.ncm || 0) + 1;
+    if (active(s)) out.comments[c.id] = c;
+  }
   let mine = {}, users = {};
   if (active(s)) {
     const m = await env.DB.prepare('SELECT id,data FROM mine WHERE uid=?').bind(s.uid).all();
@@ -62,10 +93,11 @@ async function readAll(env, s) {
 }
 
 const me = (s) => s ? { uid: s.uid, name: s.name, pid: s.pid, role: s.role, must: s.must } : { uid: '' };
+const IMGT = 'CREATE TABLE IF NOT EXISTS imgs (id TEXT PRIMARY KEY, type TEXT NOT NULL, data TEXT NOT NULL, by TEXT, at TEXT)';
 async function body(req) { try { return await req.json(); } catch { return {}; } }
 const okId = (s) => typeof s === 'string' && /^[A-Za-z0-9_.:-]{1,80}$/.test(s);
 
-async function api(req, env, url) {
+async function api(req, env, url, ctx) {
   const p = url.pathname.slice(4), M = req.method;
   if (M !== 'GET' && M !== 'HEAD') {
     const o = req.headers.get('origin');
@@ -74,6 +106,13 @@ async function api(req, env, url) {
   const s = await session(env, req);
 
   if (p === '/me') return json(me(s));
+  /* ảnh trong bài viết: mã ngẫu nhiên, lưu lâu trong bộ nhớ đệm */
+  if (p.startsWith('/img/') && M === 'GET') {
+    const id = p.slice(5); if (!/^[0-9a-f]{24}$/.test(id)) return err(404, 'not_found', 'Không có');
+    let r = null; try { r = await env.DB.prepare('SELECT type,data FROM imgs WHERE id=?').bind(id).first(); } catch {}
+    if (!r) return err(404, 'not_found', 'Không có ảnh');
+    return new Response(Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0)), { headers: { 'content-type': r.type, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
+  }
   if (p === '/data' && M === 'GET') return json({ me: me(s), ...(await readAll(env, s)) });
 
   if (p === '/login' && M === 'POST') {
@@ -118,9 +157,13 @@ async function api(req, env, url) {
     const { col, id } = b;
     if (!okId(id)) return err(400, 'bad_request', 'Mã không hợp lệ');
     if (col === 'meta') { if (s.role !== 'admin' || id !== 'info') return err(403, 'invalid_argument', 'Không có quyền'); }
-    else if (!COLS.includes(col)) return err(400, 'bad_request', 'Mục không hợp lệ');
+    else if (!COLS.includes(col) || col === 'comments') return err(400, 'bad_request', 'Mục không hợp lệ');
+    else if (col === 'articles') { if (!can(s, await permTable(env), 'article')) return err(403, 'invalid_argument', 'Không có quyền viết bài'); }
     else if (!(WRITE[col] || []).includes(s.role) && !(col === 'members' && id === s.uid)) return err(403, 'invalid_argument', 'Không có quyền');
-    if (M === 'DELETE') await env.DB.prepare('DELETE FROM docs WHERE col=? AND id=?').bind(col, id).run();
+    if (M === 'DELETE') {
+      await env.DB.prepare('DELETE FROM docs WHERE col=? AND id=?').bind(col, id).run();
+      if (col === 'articles') await env.DB.prepare("DELETE FROM docs WHERE col='comments' AND json_extract(data,'$.aid')=?").bind(id).run();
+    }
     else {
       const d = { ...(b.data || {}) }; delete d.id;
       const txt = JSON.stringify(d); if (txt.length > 900000) return err(413, 'quota_exceeded', 'Dữ liệu quá lớn');
@@ -134,6 +177,55 @@ async function api(req, env, url) {
     if (M === 'DELETE') await env.DB.prepare('DELETE FROM mine WHERE uid=? AND id=?').bind(s.uid, b.id).run();
     else { const d = { ...(b.data || {}) }; delete d.id; await env.DB.prepare('INSERT INTO mine(uid,id,data) VALUES(?,?,?) ON CONFLICT(uid,id) DO UPDATE SET data=excluded.data').bind(s.uid, b.id, JSON.stringify(d)).run(); }
     return json({ ok: true });
+  }
+
+  /* bình luận: máy chủ ghi người viết, giờ viết; gửi thông báo cho người viết bài và những người đã bình luận */
+  if (p === '/cmt' && M === 'POST') {
+    const b = await body(req), PT = await permTable(env);
+    const ar = await env.DB.prepare("SELECT data FROM docs WHERE col='articles' AND id=?").bind(String(b.aid || '')).first();
+    if (!ar) return err(404, 'not_found', 'Bài viết không còn');
+    const a = { ...JSON.parse(ar.data), id: String(b.aid) };
+    if (!seeArt(a, s, PT) || !can(s, PT, 'comment')) return err(403, 'invalid_argument', 'Không có quyền bình luận');
+    if (a.cmt === false) return err(403, 'invalid_argument', 'Bài này đã tắt bình luận');
+    const text = String(b.text || '').trim().slice(0, 2000); if (!text) return err(400, 'bad_request', 'Chưa có nội dung');
+    const id = 'c' + rand(8), at = new Date().toISOString(), re = okId(b.re) ? b.re : '';
+    await env.DB.prepare("INSERT INTO docs(col,id,data,at) VALUES('comments',?,?,?)").bind(id, JSON.stringify({ aid: a.id, uid: s.uid, name: s.name, pid: s.pid || '', text, re, at }), at).run();
+    const others = new Set([a.by]);
+    for (const r of (await env.DB.prepare("SELECT data FROM docs WHERE col='comments' AND json_extract(data,'$.aid')=?").bind(a.id).all()).results) others.add(JSON.parse(r.data).uid);
+    others.delete(s.uid);
+    if (others.size && ctx) ctx.waitUntil(pushArt(env, a, [...others], { title: `${s.name} bình luận: ${a.title}`.slice(0, 120), body: text.slice(0, 160), url: '/#bai-' + a.id, tag: 'gp-c-' + a.id }));
+    return json({ ok: true, id });
+  }
+  if (p === '/cmt' && M === 'DELETE') {
+    const id = url.searchParams.get('id') || '', r = await env.DB.prepare("SELECT data FROM docs WHERE col='comments' AND id=?").bind(id).first();
+    if (!r) return json({ ok: true });
+    if (JSON.parse(r.data).uid !== s.uid && !can(s, await permTable(env), 'article')) return err(403, 'invalid_argument', 'Chỉ xóa được bình luận của mình');
+    await env.DB.prepare("DELETE FROM docs WHERE col='comments' AND (id=? OR json_extract(data,'$.re')=?)").bind(id, id).run();
+    return json({ ok: true });
+  }
+  if (p === '/img' && M === 'POST') {
+    if (!can(s, await permTable(env), 'article')) return err(403, 'invalid_argument', 'Không có quyền');
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String((await body(req)).data || ''));
+    if (!m) return err(400, 'bad_request', 'Ảnh không hợp lệ');
+    if (m[2].length > 1400000) return err(413, 'quota_exceeded', 'Ảnh quá lớn');
+    const id = rand(12);
+    await env.DB.prepare(IMGT).run();
+    await env.DB.prepare('INSERT INTO imgs(id,type,data,by,at) VALUES(?,?,?,?,?)').bind(id, m[1], m[2], s.uid, new Date().toISOString()).run();
+    return json({ ok: true, id });
+  }
+  /* gửi thông báo bài viết tới người xem được bài; mỗi lần gửi tối đa 40 máy, trang gọi tiếp với from cho tới hết */
+  if (p === '/art/push' && M === 'POST') {
+    const b = await body(req), PT = await permTable(env);
+    if (!can(s, PT, 'article')) return err(403, 'invalid_argument', 'Không có quyền');
+    const ar = await env.DB.prepare("SELECT data FROM docs WHERE col='articles' AND id=?").bind(String(b.id || '')).first();
+    if (!ar) return err(404, 'not_found', 'Không có bài viết');
+    const a = { ...JSON.parse(ar.data), id: String(b.id) };
+    if (a.st !== 'pub') return err(400, 'bad_request', 'Bài chưa đăng');
+    const subs = await artSubs(env, a, null, PT, s.uid), from = Math.max(0, +b.from || 0);
+    const plain = String(a.body || '').replace(/\[ảnh:[^\]]*\]/g, '').replace(/[#*_>-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const sent = await pushTo(env, subs.slice(from, from + 40), { title: 'Bài viết mới: ' + a.title.slice(0, 100), body: plain.slice(0, 160), url: '/#bai-' + a.id, tag: 'gp-a-' + a.id });
+    if (from === 0) { a.pushed = new Date().toISOString(); const d = { ...a }; delete d.id; await env.DB.prepare("UPDATE docs SET data=? WHERE col='articles' AND id=?").bind(JSON.stringify(d), a.id).run(); }
+    return json({ ok: true, sent, total: subs.length, next: from + 40 < subs.length ? from + 40 : null });
   }
 
   /* thông báo đẩy */
@@ -186,6 +278,20 @@ async function api(req, env, url) {
   return err(404, 'not_found', 'Không có');
 }
 
+/* máy nhận thông báo của những người xem được bài a (uids: chỉ trong nhóm này), trừ người gửi, bỏ ai tắt thông báo bài viết */
+async function artSubs(env, a, uids, PT, skip) {
+  const subs = (await env.DB.prepare('SELECT p.*,u.must FROM push p JOIN users u ON u.uid=p.uid').all()).results;
+  const roles = {}, off = new Set();
+  for (const r of (await env.DB.prepare("SELECT id,data FROM docs WHERE col='roles'").all()).results) roles[r.id] = JSON.parse(r.data).role || 'member';
+  for (const r of (await env.DB.prepare("SELECT uid,data FROM mine WHERE id='prefs'").all()).results) { try { if (JSON.parse(r.data).art === false) off.add(r.uid); } catch {} }
+  return subs.filter((x) => x.uid !== skip && !off.has(x.uid) && (!uids || uids.includes(x.uid)) &&
+    seeArt(a, { uid: x.uid, must: !!x.must, role: ROLES.includes(roles[x.uid]) ? roles[x.uid] : 'member' }, PT));
+}
+async function pushArt(env, a, uids, msg) {
+  const subs = await artSubs(env, a, uids, await permTable(env), null);
+  return pushTo(env, subs.slice(0, 40), msg);
+}
+
 /* ===== nhắc lịch hằng ngày qua thông báo đẩy ===== */
 async function pushTo(env, subs, msg) {
   if (!env.VAPID_JWK) return 0;
@@ -228,10 +334,10 @@ async function daily(env) {
 
 export default {
   async scheduled(ev, env, ctx) { ctx.waitUntil(daily(env)); },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname.startsWith('/api/')) {
-      try { return await api(req, env, url); } catch (e) { return err(500, 'server', 'Lỗi máy chủ'); }
+      try { return await api(req, env, url, ctx); } catch (e) { return err(500, 'server', 'Lỗi máy chủ'); }
     }
     const f = SITE[url.pathname === '/' ? '/index.html' : url.pathname];
     if (!f) return new Response('Không tìm thấy trang', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });

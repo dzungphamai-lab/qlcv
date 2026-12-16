@@ -23,18 +23,18 @@ const FUNDK = [['khuyenhoc', 'Khuyến học'], ['huonghoa', 'Hương hỏa'], [
 const BANKS = [['970436', 'Vietcombank'], ['970415', 'VietinBank'], ['970418', 'BIDV'], ['970405', 'Agribank'], ['970407', 'Techcombank'], ['970422', 'MB Bank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970441', 'VIB'], ['970443', 'SHB'], ['970437', 'HDBank'], ['970448', 'OCB'], ['970426', 'MSB'], ['970440', 'SeABank'], ['970449', 'LPBank'], ['970431', 'Eximbank'], ['970428', 'Nam A Bank'], ['970409', 'Bac A Bank']];
 const SKINS = [['tuduong', 'Từ đường', ['#f3efe4', '#8f2316', '#d8261c']], ['sonmai', 'Sơn mài', ['#7c1d14', '#e9b93f', '#1d7563']], ['ngocbich', 'Ngọc bích', ['#0d5a4a', '#f6c453', '#b4441c']], ['muctau', 'Mực tàu', ['#1c1b1a', '#e0453a', '#f5f4f0']], ['sen', 'Sen hồng', ['#a3305c', '#ffd166', '#2e8b57']], ['lam', 'Lam men', ['#1d4fa0', '#ff8f7a', '#ffffff']]];
 const lbl = (arr, k) => (arr.find((x) => x[0] === k) || [, ''])[1];
-const VIEWS = ['home', 'cay', 'tin', 'lich', 'quy', 'them', 'tk'];
-const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges', 'contacts', 'roles', 'members', 'config'];
+const VIEWS = ['home', 'cay', 'tin', 'bai', 'lich', 'quy', 'them', 'tk'];
+const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges', 'contacts', 'roles', 'members', 'config', 'articles', 'comments'];
 const ROLES = [['admin', 'Quản trị (trưởng họ)'], ['thuquy', 'Thủ quỹ'], ['bientap', 'Ban biên tập'], ['member', 'Thành viên'], ['guest', 'Khách']];
-const PERMS = [['seeTree', 'Xem phả đồ'], ['seeNews', 'Xem bảng tin'], ['seeCal', 'Xem lịch'], ['seeFund', 'Xem quỹ họ, sổ thu chi'], ['seeContacts', 'Xem điện thoại, nơi ở'], ['seeLiving', 'Xem năm sinh người còn sống'], ['remind', 'Nhận nhắc lịch, ghi nhớ riêng'], ['editTree', 'Thêm, sửa phả đồ'], ['post', 'Đăng tin'], ['pin', 'Ghim, sửa tin của người khác'], ['pledge', 'Báo đã đóng góp'], ['fund', 'Ghi sổ quỹ, tạo hoạt động'], ['users', 'Quản lý thành viên, cấu hình trang']];
-const WRITE = ['remind', 'editTree', 'post', 'pin', 'pledge', 'fund', 'users'];
+const PERMS = [['seeTree', 'Xem phả đồ'], ['seeNews', 'Xem bảng tin'], ['seeCal', 'Xem lịch'], ['seeFund', 'Xem quỹ họ, sổ thu chi'], ['seeContacts', 'Xem điện thoại, nơi ở'], ['seeLiving', 'Xem năm sinh người còn sống'], ['remind', 'Nhận nhắc lịch, ghi nhớ riêng'], ['editTree', 'Thêm, sửa phả đồ'], ['post', 'Đăng tin'], ['pin', 'Ghim, sửa tin của người khác'], ['seeArt', 'Xem bài viết'], ['comment', 'Bình luận bài viết'], ['article', 'Viết bài, sửa bài, gửi thông báo bài viết'], ['pledge', 'Báo đã đóng góp'], ['fund', 'Ghi sổ quỹ, tạo hoạt động'], ['users', 'Quản lý thành viên, cấu hình trang']];
+const WRITE = ['remind', 'editTree', 'post', 'pin', 'pledge', 'fund', 'users', 'comment', 'article'];
 const T = true, F = false;
 const DEFP = {
   admin: Object.fromEntries(PERMS.map(([k]) => [k, T])),
-  thuquy: { seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: F, post: T, pin: F, pledge: T, fund: T, users: F },
-  bientap: { seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: T, post: T, pin: T, pledge: T, fund: F, users: F },
-  member: { seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: F, post: T, pin: F, pledge: T, fund: F, users: F },
-  guest: { seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: F, seeLiving: F, remind: F, editTree: F, post: F, pin: F, pledge: F, fund: F, users: F }
+  thuquy: { seeArt: T, comment: T, article: F, seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: F, post: T, pin: F, pledge: T, fund: T, users: F },
+  bientap: { seeArt: T, comment: T, article: T, seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: T, post: T, pin: T, pledge: T, fund: F, users: F },
+  member: { seeArt: T, comment: T, article: F, seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: T, seeLiving: T, remind: T, editTree: F, post: T, pin: F, pledge: T, fund: F, users: F },
+  guest: { seeArt: T, comment: F, article: F, seeTree: T, seeNews: T, seeCal: T, seeFund: T, seeContacts: F, seeLiving: F, remind: F, editTree: F, post: F, pin: F, pledge: F, fund: F, users: F }
 };
 const DEFREM = { alertDays: 3, upDays: 60, gio: T, ev: T, act: T, lead: '15' };
 const DEFSITE = { allowReg: T, autoApprove: F, skin: '', layout: '', contactName: '', contactPhone: '', guestNote: '' };
@@ -265,7 +265,7 @@ function computePerms() {
     p[k] = v;
   }
   S.role = role; S.realRole = real; S.perm = p;
-  S.can = { w: p.editTree, a: p.fund, post: p.post, pin: p.pin, pledge: p.pledge, remind: p.remind, users: p.users };
+  S.can = { w: p.editTree, a: p.fund, post: p.post, pin: p.pin, pledge: p.pledge, remind: p.remind, users: p.users, art: p.article, cmt: p.comment };
   const mm = myMember();
   S.me = S.in && mm && mm.pid && P()[mm.pid] ? mm.pid : '';
 }
@@ -384,7 +384,7 @@ function draw() {
   document.documentElement.dataset.skin = curSkin();
   if (S.in && !S.fsSynced && (S.mine.prefs)) { S.fsSynced = 1; const pf = prefs(); if (pf.fs && pf.fs !== S.fs) { S.fs = pf.fs; store.set('gp-fs', S.fs); applyFs(); } if (pf.md != null && pf.md !== S.md) { S.md = pf.md; store.set('gp-md', S.md); applyMd(); } }
   if (!S.layout) S.layout = site.layout || (innerWidth <= 600 ? 'h' : 'v');
-  const seeMap = { cay: 'seeTree', tin: 'seeNews', lich: 'seeCal', quy: 'seeFund' };
+  const seeMap = { cay: 'seeTree', tin: 'seeNews', bai: 'seeArt', lich: 'seeCal', quy: 'seeFund' };
   if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
   for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
   drawAcct(); drawInstall();
@@ -394,7 +394,7 @@ function draw() {
   document.title = 'Gia phả họ ' + fam() + (br() ? ' - ' + br() : '');
   const t = today0(), L = lun(t);
   $('today').innerHTML = `<b>${L.d}/${L.m} âm lịch</b><span>Năm ${esc(Lunar.canChi(L.y))} · ${WD[t.getDay()]} ${dmy(ymd(t))}</span>`;
-  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view);
+  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view || (S.view === 'bai' && a.dataset.v === 'tin'));
   for (const v of VIEWS) $('v-' + v).hidden = v !== S.view;
   for (const e of document.querySelectorAll('.adm')) e.hidden = !S.can.a;
   $('addPost').hidden = !S.can.post; $('addRoot').hidden = !S.can.w; $('addRoot2').hidden = !S.can.w;
@@ -403,7 +403,7 @@ function draw() {
   const al = $('al');
   al.hidden = S.alertOff || !soon.length || S.view === 'home';
   if (!al.hidden) al.innerHTML = `<div><b>Sắp tới:</b> ${soon.slice(0, 3).map((o) => `${esc(o.title)} (${rel(o.d).toLowerCase()})`).join(' · ')}${soon.length > 3 ? ` và ${soon.length - 3} việc khác` : ''}</div><a class="b s" href="#lich">Xem lịch</a><button class="b s" type="button" id="alx" aria-label="Ẩn nhắc">✕</button>`;
-  ({ tk: drawAcctPage, home: drawHome, cay: drawTree, tin: drawNews, lich: drawCal, quy: drawFund, them: drawMore })[S.view]();
+  ({ tk: drawAcctPage, home: drawHome, cay: drawTree, tin: drawNews, bai: drawArts, lich: drawCal, quy: drawFund, them: drawMore })[S.view]();
 }
 
 /* ---------- home ---------- */
@@ -426,7 +426,8 @@ function drawHome() {
   <div class="st3"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>còn sống</span></div></div>`;
   $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
   const ps = Object.values(S.d.posts).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at))).slice(0, 5);
-  $('hNews').innerHTML = ps.length ? ps.map((p) => `<a href="#tin"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? '<b style="color:var(--out)">Ghim · </b>' : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : '<div class="mute">Chưa có thông báo nào.</div>';
+  const ha = S.perm.seeArt ? arts().filter((a) => a.st === 'pub').slice(0, 2) : [];
+  $('hNews').innerHTML = ha.map((a) => `<a href="#bai-${esc(a.id)}"><span class="w">Bài viết</span><span class="t">${esc(a.title)}<small>${esc([a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('') + (ps.length ? ps.map((p) => `<a href="#tin"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? '<b style="color:var(--out)">Ghim · </b>' : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : ha.length ? '' : '<div class="mute">Chưa có thông báo nào.</div>');
   const acts = Object.values(S.d.acts).filter((a) => a.status !== 'closed');
   const fs = fundSum();
   $('hFund').innerHTML = (acts.length ? acts.slice(0, 3).map((a) => { const s = actSum(a.id), pc = a.target ? Math.min(100, Math.round(s.v / a.target * 100)) : 0; return `<a href="#quy" data-act="${esc(a.id)}"><span class="t">${esc(a.name)}<small>${money(s.v)}${a.target ? ' / ' + money(a.target) : ''}${a.end ? ' · hạn ' + esc(dmy(a.end)) : ''}</small>${a.target ? `<span class="bar" style="display:block;margin-top:4px;height:8px"><i style="width:${pc}%"></i></span>` : ''}</span></a>`; }).join('') : '<div class="mute">Hiện không có đợt đóng góp nào.</div>') +
@@ -555,6 +556,7 @@ function actCard(a) {
   <div class="row"><button class="b p s" type="button" data-act="${esc(a.id)}">Xem và đóng góp</button>${a.quota ? `<span class="mute" style="font-size:14px">Mức đề xuất ${money(a.quota)}/suất</span>` : ''}</div></div>`;
 }
 function drawNews() {
+  newsArts();
   const st = stats(), m = S.meta || {};
   $('hero').innerHTML = `<div class="card"><h2>${esc('Dòng họ ' + fam())}</h2>${br() ? `<p style="margin:4px 0 0;font-weight:600;color:var(--ac)">${esc(br())}</p>` : ''}<p style="margin:8px 0 0;white-space:pre-wrap">${esc(m.intro || 'Nơi con cháu trong họ cùng xem phả đồ, theo dõi ngày giỗ, đọc thông báo và minh bạch các khoản đóng góp.')}</p>${m.origin ? `<p style="margin:10px 0 0"><b style="color:var(--ac)">Quê quán:</b> ${esc(m.origin)}</p>` : ''}</div>
   <div class="stats"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>người còn sống</span></div><div><b>${Object.values(S.d.posts).length}</b><span>tin đã đăng</span></div></div>`;
@@ -591,6 +593,198 @@ function goodBox(d) {
   ${x.warn.length ? `<dt>Lưu ý</dt><dd class="warn">${x.warn.map(esc).join(', ')}: kiêng khởi sự việc lớn</dd>` : ''}</dl>
   <p class="mute" style="margin:8px 0 0;font-size:13px">Theo lịch vạn niên dân gian, chỉ để tham khảo.</p></div>`;
 }
+/* ================= bài viết: đọc, bình luận, viết bài, gửi thông báo ================= */
+const AUD = [['all', 'Mọi người, kể cả khách'], ['member', 'Thành viên đã đăng nhập'], ['roles', 'Chỉ một số nhóm']];
+const imgUrl = (id) => /^[0-9a-f]{24}$/.test(id || '') ? '/api/img/' + id : '';
+/* nội dung bài: đoạn cách nhau dòng trống, "## " tiêu đề nhỏ, "- " gạch đầu dòng, "> " trích dẫn, **chữ đậm**, [ảnh:mã], đường link tự nhận */
+function artHtml(txt) {
+  const inl = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(https?:\/\/[^\s<]+[^\s<.,;:!?)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  let out = '', cur = '', buf = [];
+  const flush = () => { if (buf.length) out += cur === 'ul' ? `<ul>${buf.map((l) => `<li>${l}</li>`).join('')}</ul>` : cur === 'q' ? `<blockquote>${buf.join('<br>')}</blockquote>` : `<p>${buf.join('<br>')}</p>`; buf = []; cur = ''; };
+  const add = (k, h) => { if (cur !== k) flush(); cur = k; buf.push(h); };
+  for (const l of String(txt || '').replace(/\r/g, '').split('\n')) {
+    let m;
+    if (!l.trim()) flush();
+    else if ((m = /^\s*\[ảnh:([0-9a-f]{24})\]\s*$/.exec(l))) { flush(); out += `<figure><img src="${imgUrl(m[1])}" alt="" loading="lazy"></figure>`; }
+    else if ((m = /^\s*#{1,3}\s+(.*)$/.exec(l))) { flush(); out += `<h3>${inl(m[1])}</h3>`; }
+    else if ((m = /^\s*[-•*]\s+(.*)$/.exec(l))) add('ul', inl(m[1]));
+    else if ((m = /^\s*>\s?(.*)$/.exec(l))) add('q', inl(m[1]));
+    else add('p', inl(l));
+  }
+  flush();
+  return out;
+}
+const artPlain = (a) => String(a.body || '').replace(/\[ảnh:[^\]]*\]/g, ' ').replace(/\*\*|^#+\s|^\s*[-•>]\s?/gm, '').replace(/\s+/g, ' ').trim();
+const cut = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
+const artDate = (a) => dmy(String(a.pubAt || a.at || '').slice(0, 10));
+/* chế độ không có máy chủ: tự lọc theo đối tượng như máy chủ */
+function seeA(a) {
+  if (S.can.art || (S.uid && a.by === S.uid)) return true;
+  if (a.st !== 'pub' || !S.perm.seeArt) return false;
+  const aud = a.aud || 'all';
+  return aud === 'all' || (S.in && (aud === 'member' || (a.roles || []).includes(S.role)));
+}
+const arts = () => Object.values(S.d.articles || {}).filter(seeA).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.pubAt || b.at).localeCompare(String(a.pubAt || a.at)));
+const cmtsOf = (aid) => Object.values(S.d.comments || {}).filter((c) => c.aid === aid).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+const nCmt = (a) => S.mode === 'srv' ? (a.ncm || 0) : cmtsOf(a.id).length;
+const audTag = (a) => a.aud === 'member' ? 'Thành viên' : a.aud === 'roles' ? (a.roles || []).map((r) => roleName(r)).join(', ') || 'Nhóm riêng' : '';
+function artCard(a, big) {
+  const cv = imgUrl(a.cover), n = nCmt(a), at = audTag(a);
+  return `<a class="card art${big ? ' big' : ''}" href="#bai-${esc(a.id)}">${cv ? `<img class="cv" src="${cv}" alt="" loading="lazy">` : '<span class="cv ph" aria-hidden="true"></span>'}
+  <span class="ab"><span class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${a.pin ? '<i>Ghim</i>' : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
+  <b>${esc(a.title || 'Bài chưa có tiêu đề')}</b><span class="ex">${esc(cut(artPlain(a), big ? 260 : 160))}</span>
+  <small>${esc([a.byName || 'Ban liên lạc', artDate(a), n ? n + ' bình luận' : ''].filter(Boolean).join(' · '))}</small></span></a>`;
+}
+/* mục bài viết đầu bảng tin */
+function newsArts() {
+  const as = S.perm.seeArt ? arts() : [];
+  $('artTop').innerHTML = as.length || S.can.art ? `<div class="h2"><h2>Bài viết</h2>${S.can.art ? '<button class="b p" type="button" data-an="1">Viết bài</button>' : ''}${as.length > 3 ? '<a class="b s" href="#bai">Xem tất cả</a>' : ''}</div>
+  ${as.length ? `<div class="arts">${as.slice(0, 3).map((a, i) => artCard(a, i === 0)).join('')}</div>` : '<div class="empty">Chưa có bài viết nào. Bấm “Viết bài” để đăng bài đầu tiên.</div>'}` : '';
+}
+function drawArts() {
+  const box = $('artBox'), a = S.art && S.d.articles[S.art];
+  /* giữ chữ đang gõ trong ô bình luận khi trang tự làm mới */
+  const old = $('cm-t'), keep = old ? { v: old.value, f: document.activeElement === old, s: old.selectionStart } : null;
+  if (!a || !seeA(a)) {
+    const as = arts();
+    box.innerHTML = `<div class="h2" style="margin-top:0"><h2>Bài viết</h2>${S.can.art ? '<button class="b p" type="button" data-an="1">Viết bài</button>' : ''}</div>
+    ${S.art ? '<p class="lock" style="display:block">Bài viết này không còn, hoặc bạn chưa có quyền xem. <a href="#tk">Đăng nhập</a> để xem bài dành cho thành viên.</p>' : ''}
+    ${as.length ? `<div class="arts all">${as.map((x, i) => artCard(x, i === 0)).join('')}</div>` : '<div class="empty">Chưa có bài viết nào.</div>'}`;
+    return;
+  }
+  const cv = imgUrl(a.cover), at = audTag(a), mod = S.can.art, cs = cmtsOf(a.id), byId = Object.fromEntries(cs.map((c) => [c.id, c]));
+  const top = cs.filter((c) => !c.re || !byId[c.re]), rep = (id) => cs.filter((c) => c.re === id);
+  const cm = (c, sub) => `<div class="cm${sub ? ' sub' : ''}" id="cm-${esc(c.id)}"><span class="av">${esc((c.name || '?').trim().split(/\s+/).pop().slice(0, 1).toUpperCase())}</span><div><div class="ch"><b>${c.pid && P()[c.pid] ? `<button type="button" class="lnk" data-show="${esc(c.pid)}">${esc(c.name)}</button>` : esc(c.name || 'Thành viên')}</b><small>${esc(ago(c.at))}</small></div>
+    <p>${esc(c.text)}</p><div class="ca">${!sub && canCmt(a) ? `<button type="button" class="lnk" data-cr="${esc(c.id)}">Trả lời</button>` : ''}${(S.uid && c.uid === S.uid) || mod ? `<button type="button" class="lnk" data-cd="${esc(c.id)}">Xóa</button>` : ''}</div></div></div>${sub ? '' : rep(c.id).map((r) => cm(r, 1)).join('')}`;
+  const n = S.mode === 'srv' ? (a.ncm || 0) : cs.length;
+  let cmts;
+  if (!S.in) cmts = `<div class="lock" style="display:block">${n ? `Bài có ${n} bình luận. ` : ''}<a href="#tk">Đăng nhập</a> để xem và tham gia trao đổi.</div>`;
+  else {
+    const re = S.reTo && byId[S.reTo];
+    cmts = (cs.length ? top.map((c) => cm(c)).join('') : '<p class="mute">Chưa có bình luận nào.</p>') +
+      (a.cmt === false ? '<p class="mute">Bài viết này đã tắt bình luận.</p>' : !canCmt(a) ? '<p class="mute">Nhóm của bạn chưa được phép bình luận.</p>' :
+        `<form class="cf" id="cmF">${re ? `<div class="rt">Đang trả lời <b>${esc(re.name)}</b> <button type="button" class="lnk" data-cr="">Hủy</button></div>` : ''}<textarea id="cm-t" rows="3" maxlength="2000" placeholder="Viết bình luận, góp ý hoặc chia sẻ…"></textarea><div class="row" style="justify-content:flex-end"><button class="b p" type="submit">Gửi bình luận</button></div></form>`);
+  }
+  box.innerHTML = `<a class="back" href="#bai">‹ Tất cả bài viết</a><article class="rd">
+    ${cv ? `<img class="hero" src="${cv}" alt="">` : ''}
+    <div class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp, chỉ người viết bài thấy</i>' : ''}${a.pin ? '<i>Ghim</i>' : ''}${at ? `<i>Dành cho: ${esc(at)}</i>` : ''}</div>
+    <h1>${esc(a.title)}</h1>
+    <div class="by">${esc([a.byName || 'Ban liên lạc', artDate(a), a.upAt && a.upAt.slice(0, 10) !== String(a.pubAt || '').slice(0, 10) ? 'sửa ' + dmy(a.upAt.slice(0, 10)) : ''].filter(Boolean).join(' · '))}</div>
+    ${mod ? `<div class="row adm2"><button class="b s" type="button" data-ae="${esc(a.id)}">Sửa bài</button>${a.st === 'pub' && S.mode === 'srv' ? `<button class="b s" type="button" data-ap="${esc(a.id)}">${a.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}<button class="b s" type="button" data-apin="${esc(a.id)}">${a.pin ? 'Bỏ ghim' : 'Ghim'}</button><button class="b s d" type="button" data-ad="${esc(a.id)}">Xóa</button>${a.pushed ? `<span class="mute" style="font-size:14px">Đã gửi thông báo ${esc(dmy(a.pushed.slice(0, 10)))}</span>` : ''}</div>` : ''}
+    <div class="body">${artHtml(a.body)}</div></article>
+    <section class="cms" id="cms"><h2>Trao đổi${n ? ` (${n})` : ''}</h2>${cmts}</section>`;
+  const t = $('cm-t');
+  if (t && keep) { t.value = keep.v; if (keep.f) { t.focus(); try { t.setSelectionRange(keep.s, keep.s); } catch {} } }
+}
+const canCmt = (a) => S.in && S.perm.comment && a.cmt !== false && a.st === 'pub';
+function ago(iso) {
+  const t = Date.parse(iso); if (!t) return '';
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? 'vừa xong' : m < 60 ? m + ' phút trước' : m < 1440 ? Math.round(m / 60) + ' giờ trước' : m < 10080 ? Math.round(m / 1440) + ' ngày trước' : dmy(iso.slice(0, 10));
+}
+/* bình luận: máy chủ ghi tên và giờ; chế độ không máy chủ ghi thẳng vào dữ liệu */
+const cmtApi = {
+  add: (o) => S.mode === 'srv' ? srvFetch('/cmt', { method: 'POST', body: JSON.stringify(o) }).then(srvLoad) : api.put('comments', { id: uid(), uid: S.uid, name: myName() || 'Thành viên', pid: S.me || '', at: new Date().toISOString(), ...o }),
+  del: (id) => S.mode === 'srv' ? srvFetch('/cmt?id=' + encodeURIComponent(id), { method: 'DELETE' }).then(srvLoad) : Promise.all(Object.values(S.d.comments).filter((c) => c.id === id || c.re === id).map((c) => api.del('comments', c.id)))
+};
+/* ảnh: thu về cạnh dài 1600 px, JPEG, rồi tải lên máy chủ */
+async function upImg(file) {
+  const bm = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+  c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+  let q = 0.85, data = c.toDataURL('image/jpeg', q);
+  while (data.length > 1300000 && q > 0.4) { q -= 0.15; data = c.toDataURL('image/jpeg', q); }
+  return (await srvFetch('/img', { method: 'POST', body: JSON.stringify({ data }) })).id;
+}
+let AE = null;
+function artEditor(id) {
+  const a = id ? { ...S.d.articles[id] } : { aud: 'all', roles: [], cmt: true, st: 'draft' };
+  AE = { id, cover: a.cover || '' };
+  const srv = S.mode === 'srv', rs = ROLES.filter(([r]) => r !== 'admin' && r !== 'guest');
+  sheet(`<h3 style="margin:0 0 12px">${id ? 'Sửa bài viết' : 'Viết bài mới'}</h3><form id="aeF" class="aef" onsubmit="return false">
+  <label>Tiêu đề<input id="ae-title" maxlength="160" value="${esc(a.title || '')}" placeholder="vd. Thư mời dự lễ giỗ tổ năm Bính Ngọ"></label>
+  ${srv ? `<div class="cvx"><img id="ae-cvi" alt=""${AE.cover ? ` src="${imgUrl(AE.cover)}"` : ' hidden'}><div><b>Ảnh bìa</b><div class="row"><label class="b s">Chọn ảnh<input id="ae-cover" type="file" accept="image/*" hidden></label><button class="b s" type="button" id="ae-cvx"${AE.cover ? '' : ' hidden'}>Bỏ ảnh</button></div></div></div>` : ''}
+  <label>Nội dung<textarea id="ae-body" rows="12" maxlength="60000" placeholder="Viết nội dung bài. Để một dòng trống giữa các đoạn.">${esc(a.body || '')}</textarea></label>
+  <div class="row tb2">${srv ? '<label class="b s">Chèn ảnh vào bài<input id="ae-img" type="file" accept="image/*" hidden></label>' : ''}<button class="b s" type="button" data-fmt="## ">Tiêu đề nhỏ</button><button class="b s" type="button" data-fmt="**">Chữ đậm</button><button class="b s" type="button" data-fmt="- ">Gạch đầu dòng</button><span class="mute" id="ae-st"></span></div>
+  <fieldset><legend>Phân quyền bài viết</legend>
+  <label>Ai được xem<select id="ae-aud">${AUD.map(([k, l]) => `<option value="${k}"${a.aud === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+  <div class="row" id="ae-rs"${a.aud === 'roles' ? '' : ' hidden'}>${rs.map(([r, l]) => `<label class="c"><input type="checkbox" data-ar="${r}"${(a.roles || []).includes(r) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div>
+  <label class="c"><input type="checkbox" id="ae-cmt"${a.cmt !== false ? ' checked' : ''}> Cho phép bình luận, trao đổi</label>
+  <label class="c"><input type="checkbox" id="ae-pin"${a.pin ? ' checked' : ''}> Ghim lên đầu</label>
+  ${srv ? `<label class="c"><input type="checkbox" id="ae-push"${!a.pushed ? ' checked' : ''}> Gửi thông báo tới điện thoại của người được xem khi đăng</label>` : ''}
+  <p class="mute" style="margin:0;font-size:14px">Người có quyền viết bài luôn thấy mọi bài. Nhóm nào được bình luận, được viết bài do trưởng họ đặt ở Tiện ích › Vai trò, phân quyền.</p></fieldset>
+  <div class="row" style="justify-content:flex-end">${id ? '<button class="b d sp" type="button" data-ad="' + esc(id) + '">Xóa</button>' : ''}${a.st !== 'pub' ? '<button class="b" type="button" data-as="draft">Lưu nháp</button>' : '<button class="b" type="button" data-as="draft">Chuyển về nháp</button>'}<button class="b p" type="button" data-as="pub">${a.st === 'pub' ? 'Lưu thay đổi' : 'Đăng bài'}</button></div></form>`);
+}
+function aeRead() {
+  const aud = $('ae-aud').value;
+  return { title: $('ae-title').value.trim(), body: $('ae-body').value.replace(/\s+$/, ''), cover: AE.cover || '', aud, roles: aud === 'roles' ? [...document.querySelectorAll('[data-ar]:checked')].map((x) => x.dataset.ar) : [], cmt: $('ae-cmt').checked, pin: $('ae-pin').checked };
+}
+async function aeSave(st) {
+  const v = aeRead();
+  if (!v.title) { toast('Bài viết cần có tiêu đề'); $('ae-title').focus(); return; }
+  if (v.aud === 'roles' && !v.roles.length) { toast('Chọn ít nhất một nhóm được xem'); return; }
+  const old = AE.id ? S.d.articles[AE.id] || {} : {}, now = new Date().toISOString();
+  const o = { ...old, ...v, id: AE.id || uid(), st, by: old.by || S.uid || '', byName: old.byName || myName() || 'Ban liên lạc', at: old.at || now, upAt: now };
+  delete o.ncm;
+  if (st === 'pub' && !old.pubAt) o.pubAt = now;
+  const push = st === 'pub' && $('ae-push') && $('ae-push').checked;
+  const ok = await act(() => api.put('articles', o), st === 'pub' ? (old.st === 'pub' ? 'Đã lưu bài viết' : 'Đã đăng bài') : 'Đã lưu bản nháp');
+  if (!ok) return;
+  $('sheet').close(); location.hash = 'bai-' + o.id;
+  if (push) artPush(o.id);
+}
+async function artPush(id) {
+  let from = 0, sent = 0, total = 0;
+  try {
+    do { const r = await srvFetch('/art/push', { method: 'POST', body: JSON.stringify({ id, from }) }); sent += r.sent; total = r.total; from = r.next; } while (from != null);
+    toast(total ? `Đã gửi thông báo tới ${sent}/${total} máy` : 'Chưa có ai trong đối tượng bài bật nhận thông báo');
+    srvLoad();
+  } catch (e) { toast('Không gửi được thông báo: ' + (e.message || 'lỗi mạng')); }
+}
+async function delArt(id) {
+  const a = S.d.articles[id]; if (!a || !(await ask(`Xóa bài "${a.title}" cùng các bình luận?`, 'Xóa bài viết?'))) return;
+  if ($('sheet').open) $('sheet').close();
+  if (await act(() => api.del('articles', id), 'Đã xóa bài viết')) location.hash = 'bai';
+}
+function insAt(t, before, after = '') {
+  const s = t.selectionStart, e = t.selectionEnd, v = t.value;
+  t.value = v.slice(0, s) + before + v.slice(s, e) + after + v.slice(e); t.focus();
+  t.setSelectionRange(s + before.length, e + before.length);
+}
+document.addEventListener('click', async (e) => {
+  const g = (q) => e.target.closest(q); let x;
+  if (g('[data-an]')) return artEditor(null);
+  if ((x = g('[data-ae]'))) return artEditor(x.dataset.ae);
+  if ((x = g('[data-ad]'))) return delArt(x.dataset.ad);
+  if ((x = g('[data-ap]'))) { if (await ask('Gửi thông báo bài này tới điện thoại của mọi người được xem bài?', 'Gửi thông báo?', 'Gửi')) artPush(x.dataset.ap); return; }
+  if ((x = g('[data-apin]'))) { const a = S.d.articles[x.dataset.apin]; if (a) { const o = { ...a, pin: !a.pin }; delete o.ncm; act(() => api.put('articles', o), o.pin ? 'Đã ghim bài' : 'Đã bỏ ghim'); } return; }
+  if ((x = g('[data-as]'))) return aeSave(x.dataset.as);
+  if ((x = g('[data-fmt]'))) { const t = $('ae-body'), f = x.dataset.fmt; if (f === '**') insAt(t, '**', '**'); else { const s = t.value.lastIndexOf('\n', t.selectionStart - 1) + 1; t.setSelectionRange(s, s); insAt(t, f); } return; }
+  if (e.target.id === 'ae-cvx') { AE.cover = ''; $('ae-cvi').hidden = true; e.target.hidden = true; return; }
+  if ((x = g('[data-cr]'))) { S.reTo = x.dataset.cr; render(); requestAnimationFrame(() => { const t = $('cm-t'); if (t) { t.focus(); t.scrollIntoView({ block: 'center' }); } }); return; }
+  if ((x = g('[data-cd]'))) { if (await ask('Xóa bình luận này?', 'Xóa bình luận?')) act(() => cmtApi.del(x.dataset.cd), 'Đã xóa bình luận'); }
+});
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'ae-aud') { $('ae-rs').hidden = e.target.value !== 'roles'; return; }
+  if ((e.target.id === 'ae-cover' || e.target.id === 'ae-img') && e.target.files[0]) {
+    const st = $('ae-st'); st.textContent = 'Đang tải ảnh…';
+    try {
+      const id = await upImg(e.target.files[0]);
+      if (e.target.id === 'ae-cover') { AE.cover = id; const im = $('ae-cvi'); im.src = imgUrl(id); im.hidden = false; $('ae-cvx').hidden = false; }
+      else insAt($('ae-body'), `\n\n[ảnh:${id}]\n\n`);
+      st.textContent = 'Đã tải ảnh';
+    } catch (er) { st.textContent = ''; toast('Không tải được ảnh: ' + (er.message || 'lỗi')); }
+    e.target.value = '';
+  }
+});
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'cmF') return;
+  e.preventDefault();
+  const t = $('cm-t'), text = t.value.trim(); if (!text || !S.art) return;
+  const re = S.reTo || '';
+  act(() => cmtApi.add({ aid: S.art, text, re }), 'Đã gửi bình luận').then((ok) => { if (ok) { S.reTo = ''; const t2 = $('cm-t'); if (t2) t2.value = ''; render(); } });
+});
+
 function drawCal() {
   const t = today0();
   if (!S.cal) S.cal = { y: t.getFullYear(), m: t.getMonth() };
@@ -758,6 +952,7 @@ function drawAcctPage() {
       <label class="w">Nhắc ngày giỗ<select id="p-gio"><option value="all">Tất cả ngày giỗ trong họ</option><option value="direct">Chỉ tổ tiên trực hệ của tôi</option><option value="off">Không nhắc</option></select></label>
       <label class="c w"><input type="checkbox" id="p-ev"${pf.ev ? ' checked' : ''}> Nhắc họp họ, lễ và sự kiện của họ</label>
       <label class="c w"><input type="checkbox" id="p-act"${pf.act ? ' checked' : ''}> Nhắc hạn đóng góp</label>
+      <label class="c w"><input type="checkbox" id="p-art"${pf.art !== false ? ' checked' : ''}> Báo bài viết mới và bình luận trả lời tôi</label>
       <p class="mute" style="grid-column:1/-1;margin:0;font-size:14px">Trưởng họ đặt khung chung (báo trước ${remCfg().alertDays} ngày, danh sách ${remCfg().upDays} ngày). "Chỉ tổ tiên trực hệ" cần bạn đã chọn mình trong phả đồ. Giao diện bạn chọn ở mục Thêm cũng được nhớ theo tài khoản.</p>
       <div class="row" style="grid-column:1/-1;justify-content:flex-end"><button class="b p" type="submit">Lưu</button></div></form></div>`;
       h += pushBox();
@@ -1427,7 +1622,7 @@ document.addEventListener('submit', (e) => {
     act(() => api.put('members', o), old.name ? 'Đã lưu hồ sơ' : auto ? 'Đã đăng ký' : 'Đã gửi đăng ký, chờ trưởng họ duyệt').then((ok) => { if (ok && !old.name) { S.tkTab = 'in'; render(); } });
   } else if (f.id === 'pfF') {
     e.preventDefault(); document.activeElement.blur();
-    act(() => mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', gio: $('p-gio').value, ev: $('p-ev').checked, act: $('p-act').checked }), 'Đã lưu cách nhắc lịch');
+    act(() => mineApi.put({ ...(S.mine.prefs || {}), id: 'prefs', kind: 'prefs', gio: $('p-gio').value, ev: $('p-ev').checked, act: $('p-act').checked, art: $('p-art').checked }), 'Đã lưu cách nhắc lịch');
   } else if (f.id === 'remCfg') {
     e.preventDefault();
     const o = { id: 'remind', alertDays: Math.max(0, Math.min(14, +$('c-alertDays').value || 0)), upDays: Math.max(7, Math.min(365, +$('c-upDays').value || 60)), gio: $('c-gio').checked, ev: $('c-ev').checked, act: $('c-act').checked, lead: $('c-lead').value };
@@ -1484,7 +1679,11 @@ $('v-tk').addEventListener('click', (e) => {
 });
 $('v-tk').addEventListener('change', (e) => { if (e.target.id === 'pv') { S.preview = e.target.value; render(); } });
 
-function route() { const h = location.hash.slice(1); if (h === 'tk' && S.view && S.view !== 'tk') S.back = S.view; S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
+function route() {
+  let h = location.hash.slice(1); if (h === 'tk' && S.view && S.view !== 'tk') S.back = S.view;
+  const ba = /^bai-(.+)$/.exec(h); if (ba) h = 'bai'; else if (h === 'bai') S.art = '';
+  if (ba && S.art !== ba[1]) { S.art = ba[1]; S.reTo = ''; }
+  S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
 addEventListener('hashchange', route);
 
 /* ================= boot ================= */
