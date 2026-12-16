@@ -19,14 +19,15 @@ const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 const POSTK = [['tb', 'Thông báo'], ['hop', 'Họp họ'], ['le', 'Giỗ tổ, lễ tết'], ['hh', 'Hiếu hỷ'], ['kh', 'Khuyến học']];
+const POSTK2 = [...POSTK, ['yk', 'Xin ý kiến']];
 const FUNDK = [['khuyenhoc', 'Khuyến học'], ['huonghoa', 'Hương hỏa'], ['xaydung', 'Xây dựng, tu bổ'], ['hieuhy', 'Hiếu hỷ'], ['khac', 'Khác']];
 const BANKS = [['970436', 'Vietcombank'], ['970415', 'VietinBank'], ['970418', 'BIDV'], ['970405', 'Agribank'], ['970407', 'Techcombank'], ['970422', 'MB Bank'], ['970416', 'ACB'], ['970432', 'VPBank'], ['970423', 'TPBank'], ['970403', 'Sacombank'], ['970441', 'VIB'], ['970443', 'SHB'], ['970437', 'HDBank'], ['970448', 'OCB'], ['970426', 'MSB'], ['970440', 'SeABank'], ['970449', 'LPBank'], ['970431', 'Eximbank'], ['970428', 'Nam A Bank'], ['970409', 'Bac A Bank']];
 const SKINS = [['tuduong', 'Từ đường', ['#f3efe4', '#8f2316', '#d8261c']], ['sonmai', 'Sơn mài', ['#7c1d14', '#e9b93f', '#1d7563']], ['ngocbich', 'Ngọc bích', ['#0d5a4a', '#f6c453', '#b4441c']], ['muctau', 'Mực tàu', ['#1c1b1a', '#e0453a', '#f5f4f0']], ['sen', 'Sen hồng', ['#a3305c', '#ffd166', '#2e8b57']], ['lam', 'Lam men', ['#1d4fa0', '#ff8f7a', '#ffffff']]];
 const lbl = (arr, k) => (arr.find((x) => x[0] === k) || [, ''])[1];
 const VIEWS = ['home', 'cay', 'tin', 'bai', 'lich', 'quy', 'them', 'tk'];
-const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges', 'contacts', 'roles', 'members', 'config', 'articles', 'comments'];
+const COLS = ['people', 'posts', 'funds', 'acts', 'tx', 'pledges', 'contacts', 'roles', 'members', 'config', 'articles', 'comments', 'votes'];
 const ROLES = [['admin', 'Quản trị (trưởng họ)'], ['thuquy', 'Thủ quỹ'], ['bientap', 'Ban biên tập'], ['member', 'Thành viên'], ['guest', 'Khách']];
-const PERMS = [['seeTree', 'Xem phả đồ'], ['seeNews', 'Xem bảng tin'], ['seeCal', 'Xem lịch'], ['seeFund', 'Xem quỹ họ, sổ thu chi'], ['seeContacts', 'Xem điện thoại, nơi ở'], ['seeLiving', 'Xem năm sinh người còn sống'], ['remind', 'Nhận nhắc lịch, ghi nhớ riêng'], ['editTree', 'Thêm, sửa phả đồ'], ['post', 'Đăng tin'], ['pin', 'Ghim, sửa tin của người khác'], ['seeArt', 'Xem bài viết'], ['comment', 'Bình luận bài viết'], ['article', 'Viết bài, sửa bài, gửi thông báo bài viết'], ['pledge', 'Báo đã đóng góp'], ['fund', 'Ghi sổ quỹ, tạo hoạt động'], ['users', 'Quản lý thành viên, cấu hình trang']];
+const PERMS = [['seeTree', 'Xem phả đồ'], ['seeNews', 'Xem bảng tin'], ['seeCal', 'Xem lịch'], ['seeFund', 'Xem quỹ họ, sổ thu chi'], ['seeContacts', 'Xem điện thoại, nơi ở'], ['seeLiving', 'Xem năm sinh người còn sống'], ['remind', 'Nhận nhắc lịch, ghi nhớ riêng'], ['editTree', 'Thêm, sửa phả đồ'], ['post', 'Đăng tin, xin ý kiến'], ['pin', 'Ghim, sửa tin của người khác'], ['seeArt', 'Xem bài viết'], ['comment', 'Bình luận, góp ý kiến'], ['article', 'Viết bài, sửa bài, gửi thông báo bài viết'], ['pledge', 'Báo đã đóng góp'], ['fund', 'Ghi sổ quỹ, tạo hoạt động'], ['users', 'Quản lý thành viên, cấu hình trang']];
 const WRITE = ['remind', 'editTree', 'post', 'pin', 'pledge', 'fund', 'users', 'comment', 'article'];
 const T = true, F = false;
 const DEFP = {
@@ -45,7 +46,7 @@ const ADMSUB = ['tv', 'vt', 'nl', 'ch'];
 const S = {
   d: Object.fromEntries(COLS.map((c) => [c, {}])), meta: {}, mine: {}, loaded: false,
   view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: +store.get('gp-zv', 1) || 1, fs: +store.get('gp-fs', 1) || 1, md: store.get('gp-md', ''), focus: null,
-  layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: '', tkTab: 'in', sub: '', mf: 'pend', preview: '',
+  layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: '', post: '', tkTab: 'in', sub: '', mf: 'pend', preview: '',
   who: { uid: '', owner: false, canW: false, canA: false, out: false }, role: 'guest', perm: {},
   can: { w: true, a: true }, uid: null, names: {}, pk: 'all', cal: null, calSel: ymd(today0()),
   alertOff: false, mode: 'local'
@@ -385,9 +386,10 @@ function draw() {
   document.documentElement.dataset.skin = curSkin();
   if (S.in && !S.fsSynced && (S.mine.prefs)) { S.fsSynced = 1; const pf = prefs(); if (pf.fs && pf.fs !== S.fs) { S.fs = pf.fs; store.set('gp-fs', S.fs); applyFs(); } if (pf.md != null && pf.md !== S.md) { S.md = pf.md; store.set('gp-md', S.md); applyMd(); } }
   if (!S.layout) S.layout = site.layout || (innerWidth <= 600 ? 'h' : 'v');
-  const seeMap = { cay: 'seeTree', tin: 'seeNews', bai: 'seeArt', lich: 'seeCal', quy: 'seeFund' };
-  if (seeMap[S.view] && !S.perm[seeMap[S.view]]) S.view = 'home';
-  for (const a of document.querySelectorAll('#tabs a')) a.hidden = !!(seeMap[a.dataset.v] && !S.perm[seeMap[a.dataset.v]]);
+  const seeMap = { cay: 'seeTree', bai: 'seeArt', lich: 'seeCal', quy: 'seeFund' };
+  const no = (v) => v === 'tin' ? !(S.perm.seeNews || S.perm.seeArt) : !!(seeMap[v] && !S.perm[seeMap[v]]);
+  if (no(S.view)) S.view = 'home';
+  for (const a of document.querySelectorAll('#tabs a')) a.hidden = no(a.dataset.v);
   drawAcct(); drawInstall();
   const m = S.meta || {};
   $('ttl').innerHTML = esc(fam()) + (br() ? `<span class="tb"> - ${esc(br())}</span>` : '');
@@ -395,10 +397,10 @@ function draw() {
   document.title = 'Gia phả họ ' + fam() + (br() ? ' - ' + br() : '');
   const t = today0(), L = lun(t);
   $('today').innerHTML = `<b>${L.d}/${L.m} âm lịch</b><span>Năm ${esc(Lunar.canChi(L.y))} · ${WD[t.getDay()]} ${dmy(ymd(t))}</span>`;
-  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view || ((S.view === 'lich' || S.view === 'quy') && a.dataset.v === 'them'));
+  for (const a of document.querySelectorAll('#tabs a')) a.classList.toggle('on', a.dataset.v === S.view || (S.view === 'bai' && a.dataset.v === 'tin') || (S.view === 'quy' && a.dataset.v === 'them'));
   for (const v of VIEWS) $('v-' + v).hidden = v !== S.view;
   for (const e of document.querySelectorAll('.adm')) e.hidden = !S.can.a;
-  $('addPost').hidden = !S.can.post; $('addRoot').hidden = !S.can.w; $('addRoot2').hidden = !S.can.w;
+  $('addPost').hidden = $('addPoll').hidden = !S.can.post || !S.perm.seeNews; $('addArt').hidden = !S.can.art; $('addRoot').hidden = !S.can.w; $('addRoot2').hidden = !S.can.w;
   const soon = S.perm.remind ? remindOcc(t, remCfg().alertDays + 1) : [];
   $('badge').hidden = !soon.length; $('badge').textContent = soon.length;
   const al = $('al');
@@ -428,7 +430,7 @@ function drawHome() {
   $('hRem').innerHTML = up.length ? up.slice(0, 6).map((o) => `<a href="#lich"><span class="w">${o.k === ymd(t) ? 'Hôm nay' : `${pad(o.d.getDate())}/${pad(o.d.getMonth() + 1)}`}</span><span class="t">${esc(o.title)}<small>${esc(o.kind === 'mine' ? 'Ghi nhớ của bạn' : o.sub)}</small></span></a>`).join('') : '<div class="mute">Chưa có việc gì trong 30 ngày tới.</div>';
   const ps = Object.values(S.d.posts).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at))).slice(0, 5);
   homeArts();
-  $('hNews').innerHTML = (ps.length ? ps.map((p) => `<a href="#tin"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? '<b style="color:var(--out)">Ghim · </b>' : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : '<div class="mute">Chưa có thông báo nào.</div>');
+  $('hNews').innerHTML = (ps.length ? ps.map((p) => `<a href="#tin-${esc(p.id)}"><span class="w">${esc(p.date ? dmy(p.date).slice(0, 5) : 'Tin')}</span><span class="t">${p.pinned ? '<b style="color:var(--out)">Ghim · </b>' : ''}${esc(p.title)}<small>${esc([p.date ? '' : '', p.place].filter(Boolean).join(' · ') || lbl(POSTK, p.kind))}</small></span></a>`).join('') : '<div class="mute">Chưa có thông báo nào.</div>');
   const acts = Object.values(S.d.acts).filter((a) => a.status !== 'closed');
   const fs = fundSum();
   $('hFund').innerHTML = (acts.length ? acts.slice(0, 3).map((a) => { const s = actSum(a.id), pc = a.target ? Math.min(100, Math.round(s.v / a.target * 100)) : 0; return `<a href="#quy" data-act="${esc(a.id)}"><span class="t">${esc(a.name)}<small>${money(s.v)}${a.target ? ' / ' + money(a.target) : ''}${a.end ? ' · hạn ' + esc(dmy(a.end)) : ''}</small>${a.target ? `<span class="bar" style="display:block;margin-top:4px;height:8px"><i style="width:${pc}%"></i></span>` : ''}</span></a>`; }).join('') : '<div class="mute">Hiện không có đợt đóng góp nào.</div>') +
@@ -556,23 +558,120 @@ function actCard(a) {
   ${a.target ? `<div class="bar"><i style="width:${pct}%"></i></div>` : ''}
   <div class="row"><button class="b p s" type="button" data-act="${esc(a.id)}">Xem và đóng góp</button>${a.quota ? `<span class="mute" style="font-size:14px">Mức đề xuất ${money(a.quota)}/suất</span>` : ''}</div></div>`;
 }
+/* ---------- bảng tin: tin, xin ý kiến, bài viết chung một luồng; mỗi tin có trang riêng để bình luận ---------- */
+const bare = (o) => { const x = { ...o }; delete x.ncm; delete x.nv; delete x.vt; return x; };
+const ykOpen = (p) => !p.closed && !(p.until && p.until < ymd(today0()));
+const myVote = (p) => ((S.d.votes || {})[p.id + '.' + S.uid] || {}).opts || [];
+function tally(p) {
+  if (S.mode === 'srv') return { vt: p.vt || {}, nv: p.nv || 0 };
+  const vt = {}; let nv = 0;
+  for (const v of Object.values(S.d.votes || {})) if (v.pid === p.id) { nv++; for (const o of v.opts || []) vt[o] = (vt[o] || 0) + 1; }
+  return { vt, nv };
+}
+function pollHtml(p, full) {
+  const { vt, nv } = tally(p), mine = myVote(p), open = ykOpen(p), can = S.in && S.perm.comment && open;
+  const who = full && S.in ? (o) => Object.values(S.d.votes || {}).filter((v) => v.pid === p.id && (v.opts || []).includes(o)).map((v) => v.name) : () => [];
+  const max = Math.max(1, nv);
+  return `<div class="poll${p.multi ? ' m' : ''}">${(p.opts || []).map((o) => { const n = vt[o.id] || 0, w = who(o.id);
+    return `<button type="button" class="po${mine.includes(o.id) ? ' on' : ''}" data-vote="${esc(p.id)}" data-o="${esc(o.id)}"${can ? '' : ' disabled'} aria-pressed="${mine.includes(o.id)}"><span class="pb" style="width:${Math.round(n / max * 100)}%"></span><span class="pt"><i class="ck"></i>${esc(o.t)}</span><b>${n}</b></button>${w.length ? `<small class="pv">${esc(w.join(', '))}</small>` : ''}`; }).join('')}
+  <div class="pm">${[nv ? nv + ' người đã góp ý' : 'Chưa có ai góp ý', p.multi ? 'chọn được nhiều ý' : 'chọn một ý', !open ? 'đã kết thúc' : p.until ? 'hạn đến ' + dmy(p.until) : ''].filter(Boolean).join(' · ')}${!S.in && open ? ' · <a href="#tk">Đăng nhập</a> để góp ý' : S.in && open && !S.perm.comment ? ' · nhóm của bạn chưa được góp ý' : can ? (mine.length ? ' · bấm lại để đổi ý' : ' · bấm để chọn') : ''}</div></div>`;
+}
+function postCard(p, full) {
+  const mineP = S.uid && p.by === S.uid, d = pDate(p.date), fut = d && d >= today0(), yk = p.kind === 'yk', n = nCmt(p), t = full ? esc(p.title) : `<a href="#tin-${esc(p.id)}">${esc(p.title)}</a>`;
+  return `<article class="card post${p.pinned ? ' pin' : ''}"><div class="row" style="justify-content:space-between"><span class="tag${yk ? ' yk' : ''}">${esc(lbl(POSTK2, p.kind) || 'Tin')}</span>${p.pinned ? '<span class="mute" style="font-size:14px">Đã ghim</span>' : ''}</div>
+    ${d ? `<div class="ev"><div class="dt"><b>${d.getDate()}</b><span>Th ${d.getMonth() + 1}</span></div><div><h3>${t}</h3><div class="mute" style="font-size:14px">${esc([WD[d.getDay()] + ' ' + dmy(p.date), (() => { const l = lun(d); return `${l.d}/${l.m} âm lịch`; })(), p.place].filter(Boolean).join(' · '))}</div></div></div>` : `<h3>${t}</h3>`}
+    ${p.body ? `<p class="body">${esc(full || p.body.length < 400 ? p.body : cut(p.body, 380))}</p>` : ''}
+    ${yk ? pollHtml(p, full) : ''}
+    <div class="meta"><span>${esc(S.names[p.by] || 'Thành viên')}</span><span>${esc(p.at ? dmy(p.at.slice(0, 10)) : '')}</span></div>
+    <div class="row">${fut && S.can.remind ? `<button class="b s" type="button" data-remind="${esc(p.id)}">Nhắc tôi</button>` : ''}${S.can.pin ? `<button class="b s" type="button" data-pin="${esc(p.id)}">${p.pinned ? 'Bỏ ghim' : 'Ghim'}</button>` : ''}${S.can.pin || (mineP && S.can.post) ? `${yk ? `<button class="b s" type="button" data-ykc="${esc(p.id)}">${p.closed ? 'Mở lại' : 'Kết thúc'}</button>` : ''}<button class="b s" type="button" data-pe="${esc(p.id)}">Sửa</button><button class="b s d" type="button" data-pd="${esc(p.id)}">Xóa</button>` : ''}${full && S.can.pin && S.mode === 'srv' ? `<button class="b s" type="button" data-pp="${esc(p.id)}">${p.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}${!full && p.cmt !== false ? `<a class="b s cl" href="#tin-${esc(p.id)}">${n ? `Bình luận (${n})` : 'Bình luận'}</a>` : ''}</div></article>`;
+}
+function drawPost() {
+  const p = S.d.posts[S.post], box = $('tinD');
+  const old = $('cm-t'), keep = old ? { v: old.value, f: document.activeElement === old, s: old.selectionStart } : null;
+  if (!p || !S.perm.seeNews) { box.innerHTML = '<a class="back" href="#tin">‹ Bảng tin</a><p class="lock" style="display:block">Tin này không còn, hoặc bạn chưa có quyền xem.</p>'; return; }
+  names([p.by]);
+  box.innerHTML = `<a class="back" href="#tin">‹ Bảng tin</a><div class="rdp">${postCard(p, 1)}</div>${p.cmt === false ? '' : cmtSec(p, 'posts')}`;
+  const t = $('cm-t');
+  if (t && keep) { t.value = keep.v; if (keep.f) { t.focus(); try { t.setSelectionRange(keep.s, keep.s); } catch {} } }
+}
+const voteApi = (pid, opts) => S.mode === 'srv' ? srvFetch('/vote', { method: 'POST', body: JSON.stringify({ id: pid, opts }) }).then(srvLoad)
+  : opts.length ? api.put('votes', { id: pid + '.' + S.uid, pid, uid: S.uid, name: myName() || 'Thành viên', opts, at: new Date().toISOString() }) : api.del('votes', pid + '.' + S.uid);
+/* soạn mục xin ý kiến: câu hỏi, các phương án, một hay nhiều lựa chọn, hạn góp ý */
+let YK = null;
+function ykForm(id) {
+  const p = id ? S.d.posts[id] : { kind: 'yk', opts: [{ id: 'o1', t: '' }, { id: 'o2', t: '' }], cmt: true };
+  YK = { id, opts: (p.opts || []).map((o) => ({ ...o })) };
+  const srv = S.mode === 'srv';
+  sheet(`<h3 style="margin:0 0 12px">${id ? 'Sửa mục xin ý kiến' : 'Xin ý kiến mọi người'}</h3><form id="ykF" class="aef" onsubmit="return false">
+  <label>Câu hỏi<input id="yk-t" maxlength="200" value="${esc(p.title || '')}" placeholder="vd. Chọn ngày họp họ cuối năm"></label>
+  <label>Giải thích thêm (nếu cần)<textarea id="yk-b" rows="3" maxlength="4000">${esc(p.body || '')}</textarea></label>
+  <fieldset><legend>Các phương án</legend><div id="yk-os"></div><button class="b s" type="button" id="yk-add">Thêm phương án</button></fieldset>
+  <label class="c"><input type="checkbox" id="yk-m"${p.multi ? ' checked' : ''}> Cho chọn nhiều phương án</label>
+  <label>Hạn góp ý (bỏ trống nếu không hạn)<input type="date" id="yk-u" value="${esc(p.until || '')}"></label>
+  <label class="c"><input type="checkbox" id="yk-c"${p.cmt !== false ? ' checked' : ''}> Cho phép bình luận</label>
+  ${S.can.pin ? `<label class="c"><input type="checkbox" id="yk-pin"${p.pinned ? ' checked' : ''}> Ghim lên đầu bảng tin</label>` : ''}
+  ${srv && S.can.pin ? `<label class="c"><input type="checkbox" id="yk-push"${id ? '' : ' checked'}> Gửi thông báo tới điện thoại mọi thành viên</label>` : ''}
+  ${id && tally(p).nv ? '<p class="mute" style="margin:0;font-size:14px">Đã có người góp ý: xóa một phương án sẽ bỏ các phiếu đã chọn phương án đó.</p>' : ''}
+  <div class="row" style="justify-content:flex-end">${id ? `<button class="b d sp" type="button" data-pd="${esc(id)}">Xóa</button>` : ''}<button class="b p" type="button" id="yk-save">${id ? 'Lưu' : 'Đăng'}</button></div></form>`);
+  ykOpts();
+}
+function ykOpts() {
+  $('yk-os').innerHTML = YK.opts.map((o, i) => `<div class="yk-o"><input data-yo="${i}" maxlength="120" value="${esc(o.t)}" placeholder="Phương án ${i + 1}" aria-label="Phương án ${i + 1}">${YK.opts.length > 2 ? `<button class="b s" type="button" data-yx="${i}" aria-label="Bỏ phương án ${i + 1}">✕</button>` : ''}</div>`).join('');
+  $('yk-add').hidden = YK.opts.length >= 10;
+}
+async function ykSave() {
+  const title = $('yk-t').value.trim(), opts = YK.opts.map((o) => ({ ...o, t: o.t.trim() })).filter((o) => o.t);
+  if (!title) { toast('Cần có câu hỏi'); $('yk-t').focus(); return; }
+  if (opts.length < 2) { toast('Cần ít nhất hai phương án'); return; }
+  const old = YK.id ? bare(S.d.posts[YK.id]) : { id: uid(), at: new Date().toISOString(), by: S.uid || '' };
+  const o = { ...old, kind: 'yk', title, body: $('yk-b').value.trim(), opts, multi: $('yk-m').checked, until: $('yk-u').value || '', cmt: $('yk-c').checked, ...($('yk-pin') ? { pinned: $('yk-pin').checked } : {}) };
+  const push = $('yk-push') && $('yk-push').checked;
+  if (!(await act(() => api.put('posts', o), YK.id ? 'Đã lưu' : 'Đã đăng mục xin ý kiến'))) return;
+  $('sheet').close(); location.hash = 'tin-' + o.id;
+  if (push) postPush(o.id);
+}
+async function postPush(id) {
+  let from = 0, sent = 0, total = 0;
+  try {
+    do { const r = await srvFetch('/post/push', { method: 'POST', body: JSON.stringify({ id, from }) }); sent += r.sent; total = r.total; from = r.next; } while (from != null);
+    toast(total ? `Đã gửi thông báo tới ${sent}/${total} máy` : 'Chưa có thành viên nào bật nhận thông báo');
+    srvLoad();
+  } catch (e) { toast('Không gửi được thông báo: ' + (e.message || 'lỗi mạng')); }
+}
+document.addEventListener('click', async (e) => {
+  const g = (q) => e.target.closest(q); let x;
+  if (e.target.id === 'addPoll') return ykForm(null);
+  if ((x = g('#shc [data-pd]'))) return delPost(x.dataset.pd);
+  if (e.target.id === 'yk-add') { YK.opts.push({ id: 'o' + Date.now().toString(36), t: '' }); ykOpts(); $('yk-os').lastElementChild.querySelector('input').focus(); return; }
+  if (e.target.id === 'yk-save') return ykSave();
+  if ((x = g('[data-yx]'))) { YK.opts.splice(+x.dataset.yx, 1); ykOpts(); return; }
+  if ((x = g('[data-vote]'))) {
+    const p = S.d.posts[x.dataset.vote]; if (!p) return;
+    const o = x.dataset.o, mine = myVote(p), on = mine.includes(o);
+    const opts = p.multi ? (on ? mine.filter((k) => k !== o) : [...mine, o]) : (on ? [] : [o]);
+    act(() => voteApi(p.id, opts), opts.length ? 'Đã ghi nhận ý kiến' : 'Đã rút ý kiến'); return;
+  }
+  if ((x = g('[data-ykc]'))) { const p = S.d.posts[x.dataset.ykc]; if (p) act(() => api.put('posts', { ...bare(p), closed: !p.closed }), p.closed ? 'Đã mở lại góp ý' : 'Đã kết thúc góp ý'); return; }
+  if ((x = g('[data-pp]'))) { if (await ask('Gửi thông báo tin này tới điện thoại của mọi thành viên?', 'Gửi thông báo?', 'Gửi')) postPush(x.dataset.pp); }
+});
+document.addEventListener('input', (e) => { const x = e.target.closest('[data-yo]'); if (x) YK.opts[+x.dataset.yo].t = x.value; });
 function drawNews() {
+  $('tinL').hidden = !!S.post; $('tinD').hidden = !S.post;
+  if (S.post) return drawPost();
   const st = stats(), m = S.meta || {};
   $('hero').innerHTML = `<div class="card"><h2>${esc('Dòng họ ' + fam())}</h2>${br() ? `<p style="margin:4px 0 0;font-weight:600;color:var(--ac)">${esc(br())}</p>` : ''}<p style="margin:8px 0 0;white-space:pre-wrap">${esc(m.intro || 'Nơi con cháu trong họ cùng xem phả đồ, theo dõi ngày giỗ, đọc thông báo và minh bạch các khoản đóng góp.')}</p>${m.origin ? `<p style="margin:10px 0 0"><b style="color:var(--ac)">Quê quán:</b> ${esc(m.origin)}</p>` : ''}</div>
   <div class="stats"><div><b>${st.n}</b><span>thành viên</span></div><div><b>${st.g}</b><span>đời</span></div><div><b>${st.alive}</b><span>người còn sống</span></div><div><b>${Object.values(S.d.posts).length}</b><span>tin đã đăng</span></div></div>`;
   const open = Object.values(S.d.acts).filter((a) => a.status !== 'closed').sort((a, b) => String(b.start).localeCompare(String(a.start)));
   $('openActs').innerHTML = open.length && S.perm.seeFund ? `<div class="h2"><h2>Đang vận động đóng góp</h2><a class="b s" href="#quy">Xem quỹ họ</a></div><div class="grid">${open.slice(0, 3).map(actCard).join('')}</div>` : '';
-  $('pk').innerHTML = [['all', 'Tất cả'], ...POSTK].map(([k, l]) => `<button type="button" data-pk="${k}" class="${S.pk === k ? 'on' : ''}">${l}</button>`).join('');
-  const ps = Object.values(S.d.posts).filter((p) => S.pk === 'all' || p.kind === S.pk).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || String(b.at).localeCompare(String(a.at)));
-  names(ps.map((p) => p.by));
-  $('posts').innerHTML = ps.length ? ps.map((p) => {
-    const mineP = S.uid && p.by === S.uid, d = pDate(p.date), fut = d && d >= today0();
-    return `<article class="card post${p.pinned ? ' pin' : ''}"><div class="row" style="justify-content:space-between"><span class="tag">${esc(lbl(POSTK, p.kind) || 'Tin')}</span>${p.pinned ? '<span class="mute" style="font-size:14px">Đã ghim</span>' : ''}</div>
-    ${d ? `<div class="ev"><div class="dt"><b>${d.getDate()}</b><span>Th ${d.getMonth() + 1}</span></div><div><h3>${esc(p.title)}</h3><div class="mute" style="font-size:14px">${esc([WD[d.getDay()] + ' ' + dmy(p.date), (() => { const l = lun(d); return `${l.d}/${l.m} âm lịch`; })(), p.place].filter(Boolean).join(' · '))}</div></div></div>` : `<h3>${esc(p.title)}</h3>`}
-    ${p.body ? `<p class="body">${esc(p.body)}</p>` : ''}
-    <div class="meta"><span>${esc(S.names[p.by] || 'Thành viên')}</span><span>${esc(p.at ? dmy(p.at.slice(0, 10)) : '')}</span></div>
-    <div class="row">${fut && S.can.remind ? `<button class="b s" type="button" data-remind="${esc(p.id)}">Nhắc tôi</button>` : ''}${S.can.pin ? `<button class="b s" type="button" data-pin="${esc(p.id)}">${p.pinned ? 'Bỏ ghim' : 'Ghim'}</button>` : ''}${S.can.pin || (mineP && S.can.post) ? `<button class="b s" type="button" data-pe="${esc(p.id)}">Sửa</button><button class="b s d" type="button" data-pd="${esc(p.id)}">Xóa</button>` : ''}</div></article>`;
-  }).join('') : `<div class="empty" style="grid-column:1/-1">Chưa có tin nào${S.pk !== 'all' ? ' ở mục này' : ''}. Hãy đăng thông báo họp họ, lịch giỗ tổ hay tin vui trong họ.</div>`;
+  const chips = [['all', 'Tất cả'], ...(S.perm.seeArt ? [['bai', 'Bài viết']] : []), ...(S.perm.seeNews ? [['yk', 'Xin ý kiến'], ...POSTK] : [])];
+  if (!chips.some(([k]) => k === S.pk)) S.pk = 'all';
+  $('pk').innerHTML = chips.map(([k, l]) => `<button type="button" data-pk="${k}" class="${S.pk === k ? 'on' : ''}">${l}</button>`).join('');
+  const feed = [
+    ...(S.perm.seeNews && S.pk !== 'bai' ? Object.values(S.d.posts).filter((p) => S.pk === 'all' || p.kind === S.pk).map((p) => ({ p, pin: p.pinned, at: p.at })) : []),
+    ...(S.perm.seeArt && (S.pk === 'all' || S.pk === 'bai') ? arts().map((a) => ({ a, pin: a.pin, at: a.pubAt || a.at })) : [])
+  ].sort((x, y) => (y.pin ? 1 : 0) - (x.pin ? 1 : 0) || String(y.at).localeCompare(String(x.at)));
+  names(feed.filter((x) => x.p).map((x) => x.p.by));
+  $('posts').innerHTML = feed.length ? feed.map((x) => x.a ? artCard(x.a) : postCard(x.p)).join('') : `<div class="empty" style="grid-column:1/-1">Chưa có tin nào${S.pk !== 'all' ? ' ở mục này' : ''}. Hãy đăng thông báo họp họ, lịch giỗ tổ hay tin vui trong họ.</div>`;
   const rec = Object.values(P()).filter((p) => p.created).sort((a, b) => b.created.localeCompare(a.created)).slice(0, 6);
   $('recent').innerHTML = rec.length ? rec.map((p) => `<div class="li"><span class="k mine"></span><div><b>${esc(p.name)}</b><small>${esc(p.spouseOf ? 'Dâu/rể đời ' + gen(p) : 'Đời ' + gen(p))} · thêm ngày ${esc(dmy(p.created.slice(0, 10)))}</small></div><a class="b s" href="#cay" data-show="${esc(p.id)}">Xem</a></div>`).join('') : '<div class="empty">Chưa có thay đổi nào.</div>';
 }
@@ -616,6 +715,8 @@ function artHtml(txt) {
 }
 const artPlain = (a) => String(a.body || '').replace(/\[ảnh:[^\]]*\]/g, ' ').replace(/\*\*|^#+\s|^\s*[-•>]\s?/gm, '').replace(/\s+/g, ' ').trim();
 const cut = (t, n) => t.length > n ? t.slice(0, n).replace(/\s+\S*$/, '') + '…' : t;
+/* ảnh bìa; bài không chọn ảnh bìa thì lấy ảnh đầu tiên trong bài */
+const artCv = (a) => imgUrl(a.cover) || imgUrl((/\[ảnh:([0-9a-f]{24})\]/.exec(a.body || '') || [])[1]);
 const artDate = (a) => dmy(String(a.pubAt || a.at || '').slice(0, 10));
 /* chế độ không có máy chủ: tự lọc theo đối tượng như máy chủ */
 function seeA(a) {
@@ -625,11 +726,11 @@ function seeA(a) {
   return aud === 'all' || (S.in && (aud === 'member' || (a.roles || []).includes(S.role)));
 }
 const arts = () => Object.values(S.d.articles || {}).filter(seeA).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || String(b.pubAt || b.at).localeCompare(String(a.pubAt || a.at)));
-const cmtsOf = (aid) => Object.values(S.d.comments || {}).filter((c) => c.aid === aid).sort((a, b) => String(a.at).localeCompare(String(b.at)));
-const nCmt = (a) => S.mode === 'srv' ? (a.ncm || 0) : cmtsOf(a.id).length;
+const cmtsOf = (aid, on = 'articles') => Object.values(S.d.comments || {}).filter((c) => c.aid === aid && (c.on || 'articles') === on).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+const nCmt = (a) => S.mode === 'srv' ? (a.ncm || 0) : cmtsOf(a.id, a.kind ? 'posts' : 'articles').length;
 const audTag = (a) => a.aud === 'member' ? 'Thành viên' : a.aud === 'roles' ? (a.roles || []).map((r) => roleName(r)).join(', ') || 'Nhóm riêng' : '';
 function artCard(a, big) {
-  const cv = imgUrl(a.cover), n = nCmt(a), at = audTag(a);
+  const cv = artCv(a), n = nCmt(a), at = audTag(a);
   return `<a class="card art${big ? ' big' : ''}" href="#bai-${esc(a.id)}">${cv ? `<img class="cv" src="${cv}" alt="" loading="lazy">` : '<span class="cv ph" aria-hidden="true"></span>'}
   <span class="ab"><span class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp</i>' : ''}${a.pin ? '<i>Ghim</i>' : ''}${at ? `<i>${esc(at)}</i>` : ''}</span>
   <b>${esc(a.title || 'Bài chưa có tiêu đề')}</b><span class="ex">${esc(cut(artPlain(a), big ? 260 : 160))}</span>
@@ -641,7 +742,7 @@ function homeArts() {
   box.hidden = !as.length;
   if (!as.length) { box.innerHTML = ''; return; }
   box.innerHTML = `<div class="hh"><h3>Bài viết mới</h3><a href="#bai">Xem thêm ›</a></div>
-  <div class="hsc" id="hsc">${as.map((a) => `<a href="#bai-${esc(a.id)}">${imgUrl(a.cover) ? `<img src="${imgUrl(a.cover)}" alt="" loading="lazy">` : '<img class="nc" src="img/logo.webp" alt="">'}<span><b>${esc(a.title)}</b><small>${esc([a.pin ? 'Ghim' : '', a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>
+  <div class="hsc" id="hsc">${as.map((a) => `<a href="#bai-${esc(a.id)}">${artCv(a) ? `<img src="${artCv(a)}" alt="" loading="lazy">` : '<img class="nc" src="img/logo.webp" alt="">'}<span><b>${esc(a.title)}</b><small>${esc([a.pin ? 'Ghim' : '', a.byName, artDate(a)].filter(Boolean).join(' · '))}</small></span></a>`).join('')}</div>
   ${as.length > 1 ? `<div class="dots" aria-hidden="true">${as.map((_, i) => `<i${i ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}`;
   const sc = $('hsc');
   sc.onscroll = () => { const w = sc.firstElementChild.offsetWidth + 14, k = Math.round(sc.scrollLeft / w); box.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === k)); };
@@ -650,38 +751,37 @@ function drawArts() {
   const box = $('artBox'), a = S.art && S.d.articles[S.art];
   /* giữ chữ đang gõ trong ô bình luận khi trang tự làm mới */
   const old = $('cm-t'), keep = old ? { v: old.value, f: document.activeElement === old, s: old.selectionStart } : null;
-  if (!a || !seeA(a)) {
-    const as = arts();
-    box.innerHTML = `<div class="h2" style="margin-top:0"><h2>Tin bài</h2>${S.can.art ? '<button class="b p" type="button" data-an="1">Viết bài</button>' : ''}</div>
-    ${S.art ? '<p class="lock" style="display:block">Bài viết này không còn, hoặc bạn chưa có quyền xem. <a href="#tk">Đăng nhập</a> để xem bài dành cho thành viên.</p>' : ''}
-    ${as.length ? `<div class="arts all">${as.map((x, i) => artCard(x, i === 0)).join('')}</div>` : '<div class="empty">Chưa có bài viết nào.</div>'}`;
-    return;
-  }
-  const cv = imgUrl(a.cover), at = audTag(a), mod = S.can.art, cs = cmtsOf(a.id), byId = Object.fromEntries(cs.map((c) => [c.id, c]));
-  const top = cs.filter((c) => !c.re || !byId[c.re]), rep = (id) => cs.filter((c) => c.re === id);
-  const cm = (c, sub) => `<div class="cm${sub ? ' sub' : ''}" id="cm-${esc(c.id)}"><span class="av">${esc((c.name || '?').trim().split(/\s+/).pop().slice(0, 1).toUpperCase())}</span><div><div class="ch"><b>${c.pid && P()[c.pid] ? `<button type="button" class="lnk" data-show="${esc(c.pid)}">${esc(c.name)}</button>` : esc(c.name || 'Thành viên')}</b><small>${esc(ago(c.at))}</small></div>
-    <p>${esc(c.text)}</p><div class="ca">${!sub && canCmt(a) ? `<button type="button" class="lnk" data-cr="${esc(c.id)}">Trả lời</button>` : ''}${(S.uid && c.uid === S.uid) || mod ? `<button type="button" class="lnk" data-cd="${esc(c.id)}">Xóa</button>` : ''}</div></div></div>${sub ? '' : rep(c.id).map((r) => cm(r, 1)).join('')}`;
-  const n = S.mode === 'srv' ? (a.ncm || 0) : cs.length;
-  let cmts;
-  if (!S.in) cmts = `<div class="lock" style="display:block">${n ? `Bài có ${n} bình luận. ` : ''}<a href="#tk">Đăng nhập</a> để xem và tham gia trao đổi.</div>`;
-  else {
-    const re = S.reTo && byId[S.reTo];
-    cmts = (cs.length ? top.map((c) => cm(c)).join('') : '<p class="mute">Chưa có bình luận nào.</p>') +
-      (a.cmt === false ? '<p class="mute">Bài viết này đã tắt bình luận.</p>' : !canCmt(a) ? '<p class="mute">Nhóm của bạn chưa được phép bình luận.</p>' :
-        `<form class="cf" id="cmF">${re ? `<div class="rt">Đang trả lời <b>${esc(re.name)}</b> <button type="button" class="lnk" data-cr="">Hủy</button></div>` : ''}<textarea id="cm-t" rows="3" maxlength="2000" placeholder="Viết bình luận, góp ý hoặc chia sẻ…"></textarea><div class="row" style="justify-content:flex-end"><button class="b p" type="submit">Gửi bình luận</button></div></form>`);
-  }
-  box.innerHTML = `<a class="back" href="#bai">‹ Tất cả bài viết</a><article class="rd">
+  if (!a || !seeA(a)) { box.innerHTML = '<a class="back" href="#tin">‹ Bảng tin</a><p class="lock" style="display:block">Bài viết này không còn, hoặc bạn chưa có quyền xem. <a href="#tk">Đăng nhập</a> để xem bài dành cho thành viên.</p>'; return; }
+  const cv = imgUrl(a.cover), at = audTag(a), mod = S.can.art;
+  box.innerHTML = `<a class="back" href="#tin">‹ Bảng tin</a><article class="rd">
     ${cv ? `<img class="hero" src="${cv}" alt="">` : ''}
     <div class="tg">${a.st !== 'pub' ? '<i class="dr">Bản nháp, chỉ người viết bài thấy</i>' : ''}${a.pin ? '<i>Ghim</i>' : ''}${at ? `<i>Dành cho: ${esc(at)}</i>` : ''}</div>
     <h1>${esc(a.title)}</h1>
     <div class="by">${esc([a.byName || 'Ban liên lạc', artDate(a), a.upAt && a.upAt.slice(0, 10) !== String(a.pubAt || '').slice(0, 10) ? 'sửa ' + dmy(a.upAt.slice(0, 10)) : ''].filter(Boolean).join(' · '))}</div>
     ${mod ? `<div class="row adm2"><button class="b s" type="button" data-ae="${esc(a.id)}">Sửa bài</button>${a.st === 'pub' && S.mode === 'srv' ? `<button class="b s" type="button" data-ap="${esc(a.id)}">${a.pushed ? 'Gửi lại thông báo' : 'Gửi thông báo'}</button>` : ''}<button class="b s" type="button" data-apin="${esc(a.id)}">${a.pin ? 'Bỏ ghim' : 'Ghim'}</button><button class="b s d" type="button" data-ad="${esc(a.id)}">Xóa</button>${a.pushed ? `<span class="mute" style="font-size:14px">Đã gửi thông báo ${esc(dmy(a.pushed.slice(0, 10)))}</span>` : ''}</div>` : ''}
     <div class="body">${artHtml(a.body)}</div></article>
-    <section class="cms" id="cms"><h2>Trao đổi${n ? ` (${n})` : ''}</h2>${cmts}</section>`;
+    ${cmtSec(a, 'articles')}`;
   const t = $('cm-t');
   if (t && keep) { t.value = keep.v; if (keep.f) { t.focus(); try { t.setSelectionRange(keep.s, keep.s); } catch {} } }
 }
-const canCmt = (a) => S.in && S.perm.comment && a.cmt !== false && a.st === 'pub';
+const canCmt = (a, on) => S.in && S.perm.comment && a.cmt !== false && (on === 'posts' || a.st === 'pub');
+/* khối trao đổi dùng chung cho bài viết và tin trên bảng tin */
+function cmtSec(a, on) {
+  const mod = on === 'posts' ? S.can.pin : S.can.art, cs = cmtsOf(a.id, on), byId = Object.fromEntries(cs.map((c) => [c.id, c]));
+  const top = cs.filter((c) => !c.re || !byId[c.re]), rep = (id) => cs.filter((c) => c.re === id), ok = canCmt(a, on);
+  const cm = (c, sub) => `<div class="cm${sub ? ' sub' : ''}" id="cm-${esc(c.id)}"><span class="av">${esc((c.name || '?').trim().split(/\s+/).pop().slice(0, 1).toUpperCase())}</span><div><div class="ch"><b>${c.pid && P()[c.pid] ? `<button type="button" class="lnk" data-show="${esc(c.pid)}">${esc(c.name)}</button>` : esc(c.name || 'Thành viên')}</b><small>${esc(ago(c.at))}</small></div>
+    <p>${esc(c.text)}</p><div class="ca">${!sub && ok ? `<button type="button" class="lnk" data-cr="${esc(c.id)}">Trả lời</button>` : ''}${(S.uid && c.uid === S.uid) || mod ? `<button type="button" class="lnk" data-cd="${esc(c.id)}">Xóa</button>` : ''}</div></div></div>${sub ? '' : rep(c.id).map((r) => cm(r, 1)).join('')}`;
+  const n = S.mode === 'srv' ? (a.ncm || 0) : cs.length, what = on === 'posts' ? 'Tin' : 'Bài';
+  let body;
+  if (!S.in) body = `<div class="lock" style="display:block">${n ? `${what} có ${n} bình luận. ` : ''}<a href="#tk">Đăng nhập</a> để xem và tham gia trao đổi.</div>`;
+  else {
+    const re = S.reTo && byId[S.reTo];
+    body = (cs.length ? top.map((c) => cm(c)).join('') : '<p class="mute">Chưa có bình luận nào.</p>') +
+      (a.cmt === false ? `<p class="mute">${what} này đã tắt bình luận.</p>` : !ok ? '<p class="mute">Nhóm của bạn chưa được phép bình luận.</p>' :
+        `<form class="cf" id="cmF" data-on="${on}" data-aid="${esc(a.id)}">${re ? `<div class="rt">Đang trả lời <b>${esc(re.name)}</b> <button type="button" class="lnk" data-cr="">Hủy</button></div>` : ''}<textarea id="cm-t" rows="3" maxlength="2000" placeholder="Viết bình luận, góp ý hoặc chia sẻ…"></textarea><div class="row" style="justify-content:flex-end"><button class="b p" type="submit">Gửi bình luận</button></div></form>`);
+  }
+  return `<section class="cms" id="cms"><h2>Trao đổi${n ? ` (${n})` : ''}</h2>${body}</section>`;
+}
 function ago(iso) {
   const t = Date.parse(iso); if (!t) return '';
   const m = Math.round((Date.now() - t) / 60000);
@@ -710,7 +810,7 @@ function artEditor(id) {
   <label>Tiêu đề<input id="ae-title" maxlength="160" value="${esc(a.title || '')}" placeholder="vd. Thư mời dự lễ giỗ tổ năm Bính Ngọ"></label>
   ${srv ? `<div class="cvx"><img id="ae-cvi" alt=""${AE.cover ? ` src="${imgUrl(AE.cover)}"` : ' hidden'}><div><b>Ảnh bìa</b><div class="row"><label class="b s">Chọn ảnh<input id="ae-cover" type="file" accept="image/*" hidden></label><button class="b s" type="button" id="ae-cvx"${AE.cover ? '' : ' hidden'}>Bỏ ảnh</button></div></div></div>` : ''}
   <label>Nội dung<textarea id="ae-body" rows="12" maxlength="60000" placeholder="Viết nội dung bài. Để một dòng trống giữa các đoạn.">${esc(a.body || '')}</textarea></label>
-  <div class="row tb2">${srv ? '<label class="b s">Chèn ảnh vào bài<input id="ae-img" type="file" accept="image/*" hidden></label>' : ''}<button class="b s" type="button" data-fmt="## ">Tiêu đề nhỏ</button><button class="b s" type="button" data-fmt="**">Chữ đậm</button><button class="b s" type="button" data-fmt="- ">Gạch đầu dòng</button><span class="mute" id="ae-st"></span></div>
+  <div class="row tb2">${srv ? '<label class="b s">Chèn ảnh vào bài<input id="ae-img" type="file" accept="image/*" hidden></label>' : ''}<button class="b s" type="button" data-fmt="## ">Tiêu đề nhỏ</button><button class="b s" type="button" data-fmt="**">Chữ đậm</button><button class="b s" type="button" data-fmt="- ">Gạch đầu dòng</button><label class="b s">Nhập từ file Word, MD<input id="ae-imp" type="file" accept=".docx,.md,.markdown,.txt,.doc,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/markdown,text/plain" hidden></label><span class="mute" id="ae-st"></span></div>
   <fieldset><legend>Phân quyền bài viết</legend>
   <label>Ai được xem<select id="ae-aud">${AUD.map(([k, l]) => `<option value="${k}"${a.aud === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
   <div class="row" id="ae-rs"${a.aud === 'roles' ? '' : ' hidden'}>${rs.map(([r, l]) => `<label class="c"><input type="checkbox" data-ar="${r}"${(a.roles || []).includes(r) ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div>
@@ -749,7 +849,144 @@ async function artPush(id) {
 async function delArt(id) {
   const a = S.d.articles[id]; if (!a || !(await ask(`Xóa bài "${a.title}" cùng các bình luận?`, 'Xóa bài viết?'))) return;
   if ($('sheet').open) $('sheet').close();
-  if (await act(() => api.del('articles', id), 'Đã xóa bài viết')) location.hash = 'bai';
+  if (await act(() => api.del('articles', id), 'Đã xóa bài viết')) location.hash = 'tin';
+}
+/* ---------- nhập bài từ file Word (.docx) hoặc Markdown (.md) sang cách viết của bài ---------- */
+/* đọc file nén .docx không cần thư viện: tìm danh mục cuối file rồi giải nén từng mục cần dùng */
+async function unzip(buf) {
+  const v = new DataView(buf), u8 = new Uint8Array(buf), td = new TextDecoder();
+  let e = buf.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('File không phải dạng .docx');
+  const n = v.getUint16(e + 10, true); let o = v.getUint32(e + 16, true); const files = {};
+  for (let i = 0; i < n; i++) {
+    const m = v.getUint16(o + 10, true), cs = v.getUint32(o + 20, true), nl = v.getUint16(o + 28, true), xl = v.getUint16(o + 30, true), cl = v.getUint16(o + 32, true), lo = v.getUint32(o + 42, true);
+    const name = td.decode(u8.subarray(o + 46, o + 46 + nl));
+    files[name] = async () => {
+      const st = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), raw = u8.slice(st, st + cs);
+      if (m === 0) return raw;
+      if (m !== 8) throw new Error('Kiểu nén chưa hỗ trợ');
+      return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    };
+    o += 46 + nl + xl + cl;
+  }
+  return files;
+}
+async function docxToText(file, onImg) {
+  const z = await unzip(await file.arrayBuffer()), td = new TextDecoder();
+  if (!z['word/document.xml']) throw new Error('Không thấy nội dung trong file Word');
+  const xml = (s) => new DOMParser().parseFromString(s, 'application/xml');
+  const doc = xml(td.decode(await z['word/document.xml']()));
+  const rels = {};
+  if (z['word/_rels/document.xml.rels']) for (const r of xml(td.decode(await z['word/_rels/document.xml.rels']())).getElementsByTagName('Relationship')) rels[r.getAttribute('Id')] = { t: r.getAttribute('Target'), ext: r.getAttribute('TargetMode') === 'External' };
+  const kids = (el, ln) => [...el.children].filter((c) => c.localName === ln);
+  const kid = (el, ln) => el && kids(el, ln)[0];
+  const att = (el, ln) => { if (!el) return null; for (const a of el.attributes) if (a.localName === ln) return a.value; return null; };
+  const on = (el) => el && !/^(0|false|off|none)$/.test(att(el, 'val') || '');
+  let title = '', imgs = 0, skipped = 0;
+  const out = [];
+  async function runs(p) {
+    const seg = [];
+    const walk = async (el) => {
+      for (const c of el.children) {
+        if (c.localName === 'r') {
+          const rp = kid(c, 'rPr'), b = !!on(kid(rp, 'b'));
+          for (const t of c.children) {
+            if (t.localName === 't') seg.push({ t: t.textContent, b });
+            else if (t.localName === 'tab') seg.push({ t: ' ', b });
+            else if (t.localName === 'br' && att(t, 'type') !== 'page') seg.push({ t: ' ', b });
+            else if (t.localName === 'drawing' || t.localName === 'pict') {
+              const bl = t.getElementsByTagNameNS('*', 'blip')[0] || t.getElementsByTagNameNS('*', 'imagedata')[0];
+              const rid = bl && (att(bl, 'embed') || att(bl, 'id')), r = rid && rels[rid];
+              if (r && !r.ext) { const path = ('word/' + r.t).replace(/word\/\.\.\//, ''), f = z[path] || z[r.t.replace(/^\//, '')]; const id = f && onImg ? await onImg(await f(), path) : null; if (id) { seg.push({ img: id }); imgs++; } else skipped++; }
+            }
+          }
+        } else if (c.localName === 'hyperlink') {
+          const before = seg.length; await walk(c);
+          const r = rels[att(c, 'id')], txt = seg.slice(before).map((x) => x.t || '').join('');
+          if (r && r.ext && /^https?:/.test(r.t) && !txt.includes(r.t)) seg.push({ t: ` (${r.t})`, b: false });
+        } else if (['smartTag', 'ins', 'sdt', 'sdtContent', 'fldSimple'].includes(c.localName)) await walk(c);
+      }
+    };
+    await walk(p);
+    /* gộp các đoạn liền nhau cùng kiểu, rồi bọc phần đậm bằng ** (dấu cách để ngoài) */
+    const gs = [], im = [];
+    for (const x of seg) {
+      if (x.img) { im.push(x.img); continue; }
+      const k = x.b && x.t.trim() ? 1 : x.t.trim() ? 0 : -1, l = gs[gs.length - 1];
+      if (l && (k === -1 || l.b === k)) l.t += x.t; else gs.push({ b: k === -1 ? 0 : k, t: x.t });
+    }
+    const s = gs.map((g) => { if (!g.b) return g.t; const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(g.t); return `${m[1]}**${m[2]}**${m[3]}`; }).join('');
+    return { s: s.replace(/[ \t]+/g, ' ').trim(), im };
+  }
+  async function para(p, inList) {
+    const pp = kid(p, 'pPr'), st = (att(kid(pp, 'pStyle'), 'val') || '').toLowerCase(), lvl = att(kid(pp, 'outlineLvl'), 'val');
+    const { s: t, im } = await runs(p);
+    for (const id of im) out.push({ k: 'img', t: `[ảnh:${id}]` });
+    if (!t) return;
+    if (st === 'title' && !title) { title = t.replace(/\*\*/g, ''); return; }
+    if (/heading|^tieude|^u\d|^h\d/.test(st) || lvl != null) { if (!title && /1$/.test(st)) { title = t.replace(/\*\*/g, ''); return; } out.push({ k: 'h', t: '## ' + t.replace(/\*\*/g, '') }); return; }
+    if (kid(pp, 'numPr') || /list/.test(st) || inList) { out.push({ k: 'li', t: '- ' + t }); return; }
+    if (/quote/.test(st)) { out.push({ k: 'q', t: '> ' + t }); return; }
+    out.push({ k: 'p', t });
+  }
+  const body = doc.getElementsByTagNameNS('*', 'body')[0];
+  for (const el of body.children) {
+    if (el.localName === 'p') await para(el);
+    else if (el.localName === 'tbl') for (const tr of el.getElementsByTagNameNS('*', 'tr')) {
+      const cells = [];
+      for (const tc of kids(tr, 'tc')) { const ps = []; for (const p of tc.getElementsByTagNameNS('*', 'p')) { const r = await runs(p); if (r.s) ps.push(r.s); } cells.push(ps.join(' ')); }
+      if (cells.some(Boolean)) out.push({ k: 'li', t: '- ' + cells.filter(Boolean).join(' · ') });
+    }
+    else if (el.localName === 'sdt') for (const p of el.getElementsByTagNameNS('*', 'p')) await para(p);
+  }
+  return { title, text: joinBlocks(out), imgs, skipped };
+}
+/* các khối liền nhau cùng là gạch đầu dòng hoặc trích dẫn thì không cách dòng */
+const joinBlocks = (bs) => bs.map((b, i) => (i && !(b.k === bs[i - 1].k && (b.k === 'li' || b.k === 'q')) ? '\n' : '') + b.t).join('\n');
+function mdToText(md) {
+  let title = ''; const out = [];
+  let lines = String(md).replace(/\r/g, '').replace(/^---\n[\s\S]*?\n---\n/, '').split('\n'), para = [], fence = false;
+  const inl = (s) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, (m, t, u) => t === u ? u : `${t} (${u})`).replace(/__(.+?)__/g, '**$1**').replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, '$1$2').replace(/(^|\W)_([^_]+)_(?=\W|$)/g, '$1$2').replace(/`([^`]+)`/g, '$1').replace(/<[^>]+>/g, '').trim();
+  const flush = () => { if (para.length) out.push({ k: 'p', t: inl(para.join(' ')) }); para = []; };
+  for (const l of lines) {
+    let m;
+    if (/^\s*(```|~~~)/.test(l)) { flush(); fence = !fence; continue; }
+    if (fence) { if (l.trim()) out.push({ k: 'q', t: '> ' + l.trim() }); continue; }
+    if (!l.trim()) { flush(); continue; }
+    if (/^\s*([-*_])\s*(\1\s*){2,}$/.test(l)) { flush(); continue; }
+    if ((m = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/.exec(l))) { flush(); if (m[1] === '#' && !title) title = inl(m[2]).replace(/\*\*/g, ''); else out.push({ k: 'h', t: '## ' + inl(m[2]).replace(/\*\*/g, '') }); continue; }
+    if ((m = /^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.*)$/.exec(l))) { flush(); out.push({ k: 'li', t: '- ' + inl(m[1]) }); continue; }
+    if ((m = /^\s*>\s?(.*)$/.exec(l))) { flush(); if (m[1].trim()) out.push({ k: 'q', t: '> ' + inl(m[1]) }); continue; }
+    if (/^\s*\|.*\|\s*$/.test(l)) { flush(); if (!/^\s*\|[\s:|-]+\|\s*$/.test(l)) out.push({ k: 'li', t: '- ' + l.trim().replace(/^\||\|$/g, '').split('|').map((c) => inl(c)).filter(Boolean).join(' · ') }); continue; }
+    if (/^\s*(=+|-+)\s*$/.test(l) && para.length) { const h = inl(para.join(' ')); para = []; if (l.includes('=') && !title) title = h.replace(/\*\*/g, ''); else out.push({ k: 'h', t: '## ' + h.replace(/\*\*/g, '') }); continue; }
+    para.push(l.trim());
+  }
+  flush();
+  return { title, text: joinBlocks(out.filter((b) => b.t.replace(/^(- |> |## )/, ''))) };
+}
+async function aeImport(file) {
+  const st = $('ae-st'), name = file.name.replace(/\.[^.]+$/, ''), ext = (/\.([^.]+)$/.exec(file.name) || [])[1] || '';
+  if (/^doc$/i.test(ext)) { toast('File .doc đời cũ chưa đọc được. Mở bằng Word, chọn Lưu thành (Save As) dạng .docx rồi nhập lại.'); return; }
+  st.textContent = 'Đang đọc file…';
+  try {
+    let r;
+    if (/^docx$/i.test(ext)) {
+      const srv = S.mode === 'srv';
+      r = await docxToText(file, srv ? async (u8, path) => {
+        const type = /\.png$/i.test(path) ? 'image/png' : /\.jpe?g$/i.test(path) ? 'image/jpeg' : /\.gif$/i.test(path) ? 'image/gif' : /\.webp$/i.test(path) ? 'image/webp' : /\.bmp$/i.test(path) ? 'image/bmp' : '';
+        if (!type) return null;
+        st.textContent = 'Đang tải ảnh trong file…';
+        try { return await upImg(new Blob([u8], { type })); } catch { return null; }
+      } : null);
+    } else r = mdToText(await file.text());
+    if (!r.text.trim() && !r.title) { st.textContent = ''; toast('File không có nội dung chữ'); return; }
+    const t = $('ae-title'), b = $('ae-body');
+    if (!t.value.trim()) t.value = (r.title || name).slice(0, 160);
+    else if (r.title && r.title !== t.value.trim()) r.text = '## ' + r.title + '\n\n' + r.text;
+    b.value = b.value.trim() ? b.value.replace(/\s+$/, '') + '\n\n' + r.text : r.text;
+    st.textContent = '';
+    toast(`Đã nhập nội dung từ ${file.name}${r.imgs ? `, ${r.imgs} ảnh` : ''}${r.skipped ? `; ${r.skipped} ảnh không đưa vào được` : ''}. Xem lại trước khi đăng.`);
+  } catch (er) { st.textContent = ''; toast('Không đọc được file: ' + (er.message || 'lỗi')); }
 }
 function insAt(t, before, after = '') {
   const s = t.selectionStart, e = t.selectionEnd, v = t.value;
@@ -771,6 +1008,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', async (e) => {
   if (e.target.id === 'ae-aud') { $('ae-rs').hidden = e.target.value !== 'roles'; return; }
+  if (e.target.id === 'ae-imp' && e.target.files[0]) { await aeImport(e.target.files[0]); e.target.value = ''; return; }
   if ((e.target.id === 'ae-cover' || e.target.id === 'ae-img') && e.target.files[0]) {
     const st = $('ae-st'); st.textContent = 'Đang tải ảnh…';
     try {
@@ -785,9 +1023,9 @@ document.addEventListener('change', async (e) => {
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'cmF') return;
   e.preventDefault();
-  const t = $('cm-t'), text = t.value.trim(); if (!text || !S.art) return;
+  const t = $('cm-t'), text = t.value.trim(), f = e.target; if (!text || !f.dataset.aid) return;
   const re = S.reTo || '';
-  act(() => cmtApi.add({ aid: S.art, text, re }), 'Đã gửi bình luận').then((ok) => { if (ok) { S.reTo = ''; const t2 = $('cm-t'); if (t2) t2.value = ''; render(); } });
+  act(() => cmtApi.add({ aid: f.dataset.aid, ...(f.dataset.on === 'posts' ? { on: 'posts' } : {}), text, re }), 'Đã gửi bình luận').then((ok) => { if (ok) { S.reTo = ''; const t2 = $('cm-t'); if (t2) t2.value = ''; render(); } });
 });
 
 function drawCal() {
@@ -920,10 +1158,9 @@ function drawHub() {
   const soon = S.perm.remind ? remindOcc(today0(), remCfg().alertDays + 1).length : 0, pc = S.can.users ? pendingCount() : 0;
   const t = (href, ic, b, sm, extra = '') => `<a href="${href}"${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HI[ic]}</svg><span><b>${b}</b><small>${sm}</small></span></a>`;
   const G = [
-    ['Lịch và nhắc việc', [S.perm.seeCal && t('#lich', 'lich', 'Lịch âm dương' + (soon ? `<em>${soon}</em>` : ''), 'Ngày tốt xấu, ngày giỗ, việc họ'), S.perm.remind && t('#lich', 'nho', 'Ghi nhớ của tôi', 'Nhắc việc riêng, cúng rằm, sinh nhật')]],
     ['Quỹ họ', [S.perm.seeFund && t('#quy', 'quy', 'Quỹ họ, sổ thu chi', 'Số dư các quỹ, thu chi công khai'), S.perm.seeFund && t('#quy', 'qr', 'Đóng góp, quét QR', 'Các đợt vận động, chuyển khoản')]],
     ['Dòng họ', [S.perm.seeTree && t('#cay', 'tranh', 'Tranh phả đồ', 'Xem và tải ảnh phả đồ để in', ' data-tranh="1"'), t('#them-xh', 'xh', 'Tra cách xưng hô', 'Hai người trong họ gọi nhau thế nào'), t('#them-tke', 'tk', 'Thống kê theo đời', 'Số người mỗi đời, nam nữ')]],
-    ['Cá nhân', [t('#tk', 'tkh', 'Tài khoản', S.in ? 'Hồ sơ, mật khẩu, thông báo' : 'Đăng nhập thành viên'), t('#them-gd', 'gd', 'Giao diện, cỡ chữ', 'Sáng tối, chữ to, màu giao diện'), canInstall() && `<button type="button" data-inst="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HI.app}</svg><span><b>Cài ứng dụng</b><small>Đưa gia phả lên màn hình chính</small></span></button>`]],
+    ['Cá nhân', [t('#tk', 'tkh', 'Tài khoản', S.in ? 'Hồ sơ, mật khẩu, thông báo' : 'Đăng nhập thành viên'), S.perm.remind && t('#lich', 'nho', 'Ghi nhớ của tôi' + (soon ? `<em>${soon}</em>` : ''), 'Nhắc việc riêng, cúng rằm, sinh nhật'), t('#them-gd', 'gd', 'Giao diện, cỡ chữ', 'Sáng tối, chữ to, màu giao diện'), canInstall() && `<button type="button" data-inst="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${HI.app}</svg><span><b>Cài ứng dụng</b><small>Đưa gia phả lên màn hình chính</small></span></button>`]],
     ['Quản trị', S.can.users ? [t('#them-tv', 'tv', 'Thành viên' + (pc ? `<em>${pc}</em>` : ''), 'Cấp tài khoản, duyệt đăng ký'), t('#them-vt', 'vt', 'Vai trò, phân quyền', 'Nhóm nào được xem, được làm gì'), t('#them-nl', 'nl', 'Cấu hình nhắc lịch', 'Báo trước mấy ngày, nhắc những gì'), t('#them-ch', 'ch', 'Thông tin dòng họ', 'Lời giới thiệu, cấu hình trang, dữ liệu')] : []]
   ];
   $('hub').innerHTML = G.map(([h, xs]) => { xs = xs.filter(Boolean); return xs.length ? `<section class="hubg"><h3>${h}</h3><div class="hubt">${xs.join('')}</div></section>` : ''; }).join('');
@@ -1223,17 +1460,21 @@ function reveal(id) {
 
 /* ================= other forms ================= */
 function postForm(id, preset) {
-  const p = id ? S.d.posts[id] : { kind: preset || 'tb' };
+  if (id && S.d.posts[id] && S.d.posts[id].kind === 'yk') return ykForm(id);
+  const p = id ? bare(S.d.posts[id]) : { kind: preset || 'tb', cmt: true };
   form(id ? 'Sửa tin' : 'Đăng tin mới', [
     { k: 'kind', l: 'Loại tin', t: 'sel', o: POSTK }, { k: 'date', l: 'Ngày diễn ra (nếu có)', t: 'date' },
     { k: 'title', l: 'Tiêu đề', w: 1, req: 1 }, { k: 'place', l: 'Địa điểm', w: 1 }, { k: 'body', l: 'Nội dung', t: 'area', w: 1 },
-    { k: 'pinned', l: 'Ghim lên đầu bảng tin', t: 'chk', hide: !S.can.pin }
-  ], p, (v) => {
+    { k: 'cmt', l: 'Cho phép bình luận', t: 'chk' },
+    { k: 'pinned', l: 'Ghim lên đầu bảng tin', t: 'chk', hide: !S.can.pin },
+    { k: 'push', l: 'Gửi thông báo tới điện thoại mọi thành viên', t: 'chk', hide: !(S.can.pin && S.mode === 'srv') }
+  ], { ...p, push: !id }, (v) => {
+    const push = v.push; delete v.push;
     const o = id ? { ...p, ...v } : { id: uid(), at: new Date().toISOString(), by: S.uid || '', ...v };
-    act(() => api.put('posts', o), id ? 'Đã lưu tin' : 'Đã đăng tin');
+    act(() => api.put('posts', o), id ? 'Đã lưu tin' : 'Đã đăng tin').then((ok) => { if (ok && push) postPush(o.id); });
   }, { del: id ? () => delPost(id) : null });
 }
-async function delPost(id) { const p = S.d.posts[id]; if (p && await ask(`Xóa tin "${p.title}"?`, 'Xóa tin?')) act(() => api.del('posts', id)).then((ok) => ok && toast('Đã xóa tin', () => act(() => api.put('posts', p)))); }
+async function delPost(id) { const p = S.d.posts[id]; if (p && await ask(`Xóa tin "${p.title}"${p.kind === 'yk' ? ' cùng các ý kiến đã góp' : ''}?`, 'Xóa tin?')) { if ($('sheet').open) $('sheet').close(); act(() => api.del('posts', id)).then((ok) => { if (!ok) return; if (S.post === id) location.hash = 'tin'; toast('Đã xóa tin', p.kind === 'yk' ? null : () => act(() => api.put('posts', bare(p)))); }); } }
 function remForm(id, preset) {
   const r = id ? S.mine[id] : { date: S.calSel, rep: 'none', ...preset };
   const lunTxt = () => { const d = pDate($('f-date') && $('f-date').value); if (!d) return ''; const l = lun(d); return `Ngày ${dmy(ymd(d))} là ${l.d}/${l.m}${l.leap ? ' nhuận' : ''} âm lịch.`; };
@@ -1553,10 +1794,10 @@ $('v-tin').addEventListener('click', async (e) => {
   if ((x = e.target.closest('[data-pk]'))) { S.pk = x.dataset.pk; render(); }
   else if ((x = e.target.closest('[data-pe]'))) postForm(x.dataset.pe);
   else if ((x = e.target.closest('[data-pd]'))) delPost(x.dataset.pd);
-  else if ((x = e.target.closest('[data-pin]'))) { const p = S.d.posts[x.dataset.pin]; act(() => api.put('posts', { ...p, pinned: !p.pinned })); }
+  else if ((x = e.target.closest('[data-pin]'))) { const p = S.d.posts[x.dataset.pin]; act(() => api.put('posts', { ...bare(p), pinned: !p.pinned })); }
   else if ((x = e.target.closest('[data-remind]'))) { const p = S.d.posts[x.dataset.remind]; remForm(null, { title: p.title, date: p.date, body: p.place || '' }); }
 });
-$('addPost').addEventListener('click', () => postForm(null, S.pk !== 'all' ? S.pk : 'tb'));
+$('addPost').addEventListener('click', () => postForm(null, POSTK.some(([k]) => k === S.pk) ? S.pk : 'tb'));
 
 $('v-lich').addEventListener('click', (e) => {
   let x;
@@ -1709,7 +1950,8 @@ $('v-tk').addEventListener('change', (e) => { if (e.target.id === 'pv') { S.prev
 
 function route() {
   let h = location.hash.slice(1); if (h === 'tk' && S.view && S.view !== 'tk') S.back = S.view;
-  const ba = /^bai-(.+)$/.exec(h); if (ba) h = 'bai'; else if (h === 'bai') S.art = '';
+  const ba = /^bai-(.+)$/.exec(h); if (ba) h = 'bai'; else if (h === 'bai') { h = 'tin'; S.pk = 'bai'; }
+  const tn = /^tin-(.+)$/.exec(h); if (tn) { h = 'tin'; if (S.post !== tn[1]) { S.post = tn[1]; S.reTo = ''; } } else if (h === 'tin') S.post = '';
   const tm = /^them-(\w+)$/.exec(h); if (tm) { h = 'them'; S.sub = tm[1]; } else if (h === 'them') S.sub = '';
   if (ba && S.art !== ba[1]) { S.art = ba[1]; S.reTo = ''; }
   S.view = VIEWS.includes(h) ? h : 'home'; $('main').scrollTop = 0; render(); }
