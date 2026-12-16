@@ -13,13 +13,48 @@
   /* phông miễn phí (SIL OFL, thư mục fonts/): chữ thư pháp cho tên họ, câu đối; chữ in trang trọng cho dòng phụ */
   const LATIN = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
   const VIET = 'U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB';
+  /* [tên phông, tệp, độ đậm, bảng mã, tên hiển thị]; tệp một phần tử = phông thư pháp Việt (fonts/vn, đã lọc chữ Việt) */
   const FONTS = {
-    charm: ['PG Charm', 'charm', 700], pattaya: ['PG Pattaya', 'pattaya', 400], dancing: ['PG Dancing', 'dancing-script', 700], playball: ['PG Playball', 'playball', 400],
-    display: ['PG Display', 'noto-serif-display', 700],
+    ongdo: ['PG TMC Ong Do', ['fonts/vn/tmc-ongdo.woff2'], 400, 'vni', 'TMC Ông Đồ'],
+    xuan: ['PG Thu Phap Xuan', ['fonts/vn/thuphap-xuan.woff2'], 400, '', 'Thư pháp Xuân'],
+    thanhcong: ['PG Thanh Cong', ['fonts/vn/thanh-cong.woff2'], 400, '', 'Thư pháp Thành Công'],
+    odgia: ['PG UTM Ong Do Gia', ['fonts/vn/utm-ongdo-gia.woff2'], 400, '', 'UTM Ông Đồ Già'],
+    odtre: ['PG UTM Ong Do Tre', ['fonts/vn/utm-ongdo-tre.woff2'], 400, '', 'UTM Ông Đồ Trẻ'],
+    thienan: ['PG UTM Thien An', ['fonts/vn/utm-thien-an.woff2'], 400, '', 'UTM Thư pháp Thiên Ân'],
+    butlong1: ['PG UVN But Long 1', ['fonts/vn/uvn-butlong1.woff2'], 400, '', 'UVN Bút Lông 1'],
+    butlong2: ['PG UVN But Long 2', ['fonts/vn/uvn-butlong2.woff2'], 400, '', 'UVN Bút Lông 2'],
+    mucham: ['PG UVN Muc Cham', ['fonts/vn/uvn-mucham.woff2'], 400, '', 'UVN Mực Chấm'],
+    benxuan: ['PG UVN Ben Xuan', ['fonts/vn/uvn-benxuan.woff2'], 400, '', 'UVN Bến Xuân'],
+    codien: ['PG UVN Co Dien', ['fonts/vn/uvn-codien.woff2'], 400, '', 'UVN Cổ Điển'],
+    charm: ['PG Charm', 'charm', 700, '', 'Charm'], pattaya: ['PG Pattaya', 'pattaya', 400, '', 'Pattaya'],
+    dancing: ['PG Dancing', 'dancing-script', 700, '', 'Dancing Script'], playball: ['PG Playball', 'playball', 400, '', 'Playball'],
+    display: ['PG Display', 'noto-serif-display', 700, '', ''],
   };
-  const ffiles = (k) => { const [, f, w] = FONTS[k]; return [`fonts/${f}-latin-${w}-normal.woff2`, `fonts/${f}-vietnamese-${w}-normal.woff2`]; };
-  /* url(k) trả về đường dẫn tệp; khi xuất ảnh thay bằng data: để phông đi theo ảnh */
-  const fontCss = (keys, url = (u) => u) => keys.map((k) => { const [fam, , w] = FONTS[k], [a, b] = ffiles(k); return `@font-face{font-family:'${fam}';font-weight:${w};font-display:block;src:url(${url(a)}) format('woff2');unicode-range:${LATIN}}@font-face{font-family:'${fam}';font-weight:${w};font-display:block;src:url(${url(b)}) format('woff2');unicode-range:${VIET}}`; }).join('');
+  const ffiles = (k) => { const [, f, w] = FONTS[k]; return Array.isArray(f) ? f : [`fonts/${f}-latin-${w}-normal.woff2`, `fonts/${f}-vietnamese-${w}-normal.woff2`]; };
+  /* url(u) trả về đường dẫn tệp; khi xuất ảnh thay bằng data: để phông đi theo ảnh */
+  const fontCss = (keys, url = (u) => u) => keys.map((k) => {
+    const [fam, , w] = FONTS[k], fs = ffiles(k), ff = (u, r) => `@font-face{font-family:'${fam}';font-weight:${w};font-display:block;src:url(${url(u)}) format('woff2')${r ? ';unicode-range:' + r : ''}}`;
+    return fs.length === 1 ? ff(fs[0]) : ff(fs[0], LATIN) + ff(fs[1], VIET);
+  }).join('');
+  /* phông thư pháp cũ (TMC, VNI-…) dùng bảng mã VNI: đổi chữ Unicode sang mã VNI khi vẽ */
+  const TN = { '\u0301': 'ù', '\u0300': 'ø', '\u0309': 'û', '\u0303': 'õ', '\u0323': 'ï' }, TC = { '\u0301': 'á', '\u0300': 'à', '\u0309': 'å', '\u0303': 'ã', '\u0323': 'ä' };
+  const TB = { '\u0301': 'é', '\u0300': 'è', '\u0309': 'ú', '\u0303': 'ü', '\u0323': 'ë' }, TI = { '\u0301': 'í', '\u0300': 'ì', '\u0309': 'æ', '\u0303': 'ó', '\u0323': 'ò' };
+  const toVNI = (s) => {
+    let o = '';
+    for (const ch of String(s)) {
+      if (ch === 'đ') { o += 'ñ'; continue; } if (ch === 'Đ') { o += 'Ñ'; continue; }
+      const d = ch.normalize('NFD'), b = d[0]; if (d.length === 1) { o += ch; continue; }
+      const ms = [...d.slice(1)], up = b !== b.toLowerCase(), U = (x) => (up ? x.toUpperCase() : x);
+      const tone = ms.find((m) => TN[m]), mod = ms.find((m) => !TN[m]);
+      if (/[iI]/.test(b) && !mod) o += U(TI[tone]);
+      else if (/[yY]/.test(b) && tone === '\u0323' && !mod) o += U('î');
+      else if (mod === '\u031B') o += U(b.toLowerCase() === 'o' ? 'ô' : 'ö') + (tone ? U(TN[tone]) : '');
+      else if (mod === '\u0302') o += b + U(tone ? TC[tone] : 'â');
+      else if (mod === '\u0306') o += b + U(tone ? TB[tone] : 'ê');
+      else o += b + (tone ? U(TN[tone]) : '');
+    }
+    return o;
+  };
   let loaded = false;
   const loadFonts = () => { if (loaded || typeof document === 'undefined') return; loaded = true; const st = document.createElement('style'); st.textContent = fontCss(Object.keys(FONTS)); document.head.append(st); };
   const up = (s) => String(s || '').toLocaleUpperCase('vi');
@@ -27,7 +62,7 @@
   const KIND = (d) => (d < 2 ? 'h' : d === 2 ? 'v1' : 'v2');
   const BWD = (d) => (d === 0 ? 250 : d === 1 ? 214 : d === 2 ? 92 : 82);
   const RATIOS = { '16:9': 16 / 9, '3:2': 1.5, a: Math.SQRT2, '4:3': 4 / 3, '1:1': 1, '3:4': 0.75, ap: 1 / Math.SQRT2, '2:3': 2 / 3 };
-  const DEF = { font: 'charm', bg: 'long', ratio: 'auto', l1: 'PHẢ ĐỒ DÒNG HỌ', fam: '', br: '', sub: '', cl: '', cr: '', foot: '' };
+  const DEF = { font: 'ongdo', bg: 'long', ratio: 'auto', l1: 'PHẢ ĐỒ DÒNG HỌ', fam: '', br: '', sub: '', cl: '', cr: '', foot: '' };
 
   const key = (L) => { let d = ''; for (let x = 0; x + 22 <= L; x += 22) d += `M${x} 20V2h18v14h-10v-6h4`; return `<path d="${d}" fill="none" stroke="#f6d27a" stroke-width="2.2"/>`; };
   const notch = (a, b, w, h, c) => `M${a + c} ${b}H${a + w - c}V${b + c}H${a + w}V${b + h - c}H${a + w - c}V${b + h}H${a + c}V${b + h - c}H${a}V${b + c}H${a + c}Z`;
@@ -108,11 +143,27 @@
     return { R, H, VG, TCW, TCH, Z, cwN, chN };
   }
 
+  /* đo chữ thật sau khi phông tải xong, thu nhỏ chữ nào tràn khung; chữ cùng nhóm (một vế câu đối) thu đều nhau */
+  function fitText(root) {
+    const gs = {};
+    for (const t of root.querySelectorAll('text[data-fit]')) {
+      const fs = +(t.dataset.fs || (t.dataset.fs = t.getAttribute('font-size'))); t.setAttribute('font-size', fs);
+      const r = Math.min(1, +t.dataset.fit / (t.getComputedTextLength() || 1)), g = t.dataset.fg || Math.random();
+      gs[g] = gs[g] || { r: 1, ts: [] }; gs[g].r = Math.min(gs[g].r, r); gs[g].ts.push(t);
+    }
+    for (const { r, ts } of Object.values(gs)) if (r < 1) for (const t of ts) t.setAttribute('font-size', (+t.dataset.fs * r).toFixed(2));
+  }
+  /* tải phông đang chọn rồi căn chữ */
+  function fitWhenReady(root, key) {
+    const k = FONTS[key] ? key : 'ongdo';
+    Promise.all([k, 'display'].map((x) => document.fonts.load(`${FONTS[x][2]} 40px '${FONTS[x][0]}'`, 'ẠÂ').catch(() => {}))).then(() => fitText(root));
+  }
   function svg(o) {
     const { kids, sel, hits, today } = o;
     const c = { ...DEF, ...(o.cfg || {}) };
     loadFonts();
-    const fk = FONTS[c.font] && c.font !== 'display' ? c.font : 'charm';
+    const fk = FONTS[c.font] && c.font !== 'display' ? c.font : 'ongdo';
+    const V = FONTS[fk][3] === 'vni' ? toVNI : (x) => x; /* chữ viết bằng phông thư pháp */
     const FQ = FONT.replace(/"/g, "'"), SF = `'${FONTS[fk][0]}',${FQ}`, TF = `'PG Display',${FQ}`, SW = FONTS[fk][2];
     const meta = o.meta || {};
     const A = window.PosterArt || {};
@@ -241,8 +292,8 @@ ${T ? `<svg x="${B}" y="${B}" width="${W - 2 * B}" height="${H - 2 * B}" viewBox
         `<svg x="${x - w / 2}" y="${y0 + ht - .5}" width="${w}" height="${hm + 1}" viewBox="0 ${capT} ${P.w} ${P.h - capT - capB}" preserveAspectRatio="none"><use href="#pgPanel"/></svg>` +
         `<svg x="${x - w / 2}" y="${y0 + ht + hm}" width="${w}" height="${hb}" viewBox="0 ${P.h - capB} ${P.w} ${capB}" preserveAspectRatio="none"><use href="#pgPanel"/></svg>`
         : `<rect x="${x - w / 2}" y="${y0}" width="${w}" height="${h}" fill="#b3261a" stroke="#f2c75c" stroke-width="2"/>`;
-      const fs = Math.min(w * .46, st * .62, ...ws.map((w2) => (w * .62) / (w2.length * .5))).toFixed(1);
-      return art + ws.map((w2, i) => `<text x="${x}" y="${body0 + i * st + st * .64}" font-size="${fs}" font-weight="${SW}" font-family="${SF}" fill="#ffe08a" text-anchor="middle" stroke="#6e0c09" stroke-width=".3">${E(w2)}</text>`).join('');
+      const fs = Math.min(w * .5, st * .7).toFixed(1);
+      return art + ws.map((w2, i) => `<text x="${x}" y="${body0 + i * st + st * .64}" font-size="${fs}" font-weight="${SW}" font-family="${SF}" fill="#ffe08a" text-anchor="middle" stroke="#ffe08a" stroke-width=".5" data-fit="${(w * .74).toFixed(1)}" data-fg="${E(txt)}">${E(V(w2))}</text>`).join('');
     };
     const py0 = F.TY - 26, py1 = bg === 'kim' ? H - B - 150 : bg === 'gam' ? H - B - 70 : H - F.FY - 6;
     const couplet = panel(cl, F.cx, py0, py1, F.cw) + panel(cr, W - F.cx, py0, py1, F.cw);
@@ -255,7 +306,7 @@ ${T ? `<svg x="${B}" y="${B}" width="${W - 2 * B}" height="${H - 2 * B}" viewBox
       top = img('kim-dl', X(165), Y(28), 205 * s, 144 * s) + img('kim-dr', X(665), Y(28), 205 * s, 144 * s) + img('kim-scroll', X(372), Y(15), 296 * s, 145 * s) +
         `<g transform="translate(${cx} 0)">` +
         arc('pgA1', Y(70), 92 * s, 11 * s, E(l1), `font-size="${8.5 * s}" font-family="${TF}" font-weight="700" fill="#f6d27a" letter-spacing="2"`) +
-        arc('pgA2', Y(100), 112 * s, 12 * s, E(fam), `font-size="${ffs.toFixed(1)}" font-family="${SF}" font-weight="${SW}" fill="url(#pgT)" stroke="#4a0805" stroke-width=".45"`) +
+        arc('pgA2', Y(100), 112 * s, 12 * s, E(V(fam)), `data-fit="${(200 * s).toFixed(1)}" font-size="${ffs.toFixed(1)}" font-family="${SF}" font-weight="${SW}" fill="url(#pgT)" stroke="#4a0805" stroke-width=".45"`) +
         arc('pgA3', Y(114), 92 * s, 8 * s, E(br), `font-size="${7.5 * s}" font-family="${TF}" font-weight="700" fill="#f6d27a" letter-spacing="1.5"`) + '</g>' +
         (sub ? `<text x="${cx}" y="${Y(172)}" font-size="11" fill="#7a1a0c" text-anchor="middle" font-style="italic" stroke="#fff3b0" stroke-width="2.4" paint-order="stroke">${E(sub)}</text>` : '');
     } else {
@@ -264,9 +315,9 @@ ${T ? `<svg x="${B}" y="${B}" width="${W - 2 * B}" height="${H - 2 * B}" viewBox
       <path d="M${-bw / 2 + 16} ${by + 32}Q0 ${by - 12} ${bw / 2 - 16} ${by + 32}V${by + 186}Q0 ${by + 142} ${-bw / 2 + 16} ${by + 186}Z" fill="none" stroke="#f2c75c" stroke-width="1.6"/>
       ${[-1, 1].map((s) => { const ex = s * bw / 2; return `<path d="M${ex} ${by + 20}C${ex + s * 40} ${by + 10} ${ex + s * 70} ${by + 40} ${ex + s * 58} ${by + 80}C${ex + s * 46} ${by + 120} ${ex + s * 70} ${by + 190} ${ex} ${by + 200}Z" fill="#8e120c" stroke="url(#pgV)" stroke-width="6"/><ellipse cx="${ex + s * 50}" cy="${by + 195}" rx="18" ry="30" fill="url(#pgV)" stroke="#7a4d0e" stroke-width="2"/><ellipse cx="${ex + s * 50}" cy="${by + 195}" rx="7" ry="14" fill="#8e120c"/>`; }).join('')}
       <g transform="translate(0 ${by - 22})"><path d="M-130 20C-86 -6-44 -10 0 -42C44 -10 86 -6 130 20Z" fill="url(#pgV)" stroke="#7a4d0e" stroke-width="2"/><circle cy="-6" r="25" fill="#c41d14" stroke="url(#pgV)" stroke-width="5"/><path d="M0 -25A9.5 9.5 0 0 1 0 -6A9.5 9.5 0 0 0 0 13A19 19 0 0 1 0 -25Z" fill="url(#pgV)"/></g>
-      ${arc('pgA1', by + 54, bw / 2 - 70, 25 * ((bw / 2 - 70) / (bw / 2)) ** 2, E(l1), `font-size="19" font-family="${TF}" font-weight="700" fill="#f3cf72" letter-spacing="5"`)}
-      ${arc('pgA2', by + 120, bw / 2 - 50, 25 * ((bw / 2 - 50) / (bw / 2)) ** 2, E(fam), `font-size="${Math.min(58, (bw - 170) / (fam.length * .66)).toFixed(1)}" font-family="${SF}" font-weight="${SW}" fill="url(#pgT)" stroke="#4a0805" stroke-width="1.2"`)}
-      ${arc('pgA3', by + 156, bw / 2 - 80, 25 * ((bw / 2 - 80) / (bw / 2)) ** 2, E(br), `font-size="17" font-family="${TF}" font-weight="700" fill="#f3cf72" letter-spacing="3"`)}
+      ${arc('pgA1', by + 48, bw / 2 - 70, 25 * ((bw / 2 - 70) / (bw / 2)) ** 2, E(l1), `font-size="19" font-family="${TF}" font-weight="700" fill="#f3cf72" letter-spacing="5"`)}
+      ${arc('pgA2', by + 108, bw / 2 - 50, 25 * ((bw / 2 - 50) / (bw / 2)) ** 2, E(V(fam)), `data-fit="${bw - 190}" font-size="${Math.min(52, (bw - 170) / (fam.length * .6)).toFixed(1)}" font-family="${SF}" font-weight="${SW}" fill="url(#pgT)" stroke="#4a0805" stroke-width="1.2"`)}
+      ${arc('pgA3', by + 152, bw / 2 - 80, 25 * ((bw / 2 - 80) / (bw / 2)) ** 2, E(br), `font-size="15" font-family="${TF}" font-weight="700" fill="#f3cf72" letter-spacing="3"`)}
       ${sub ? `<text y="${by + 240}" font-size="17" fill="#7a1a0c" text-anchor="middle" font-style="italic" stroke="#fff6dc" stroke-width="4" paint-order="stroke">${E(sub)}</text>` : ''}`;
       let dr = '';
       if (bg === 'long' && A.ll) {
@@ -279,7 +330,8 @@ ${T ? `<svg x="${B}" y="${B}" width="${W - 2 * B}" height="${H - 2 * B}" viewBox
       const span = bw + (dr ? 2 * (70 + 390) : 120), q = Math.min(0.5, (bg === 'tron' ? 430 : 720) / span);
       top = `<g transform="translate(${cx} ${B + 8 - 40 * q}) scale(${q})">${dr}${banner}</g>`;
     }
-    const footer = `<text x="${cx}" y="${H - B - (bg === 'gam' ? 10 : 14)}" font-size="13" font-family="${SF}" font-weight="${SW}" fill="#7a1a0c" text-anchor="middle" stroke="#fff6dc" stroke-width="2.6" paint-order="stroke">${E(foot)}</text>`;
+    const fp = String(foot).split(/\s+·\s+/);
+    const footer = `<text x="${cx}" y="${H - B - (bg === 'gam' ? 10 : 14)}" font-size="13" font-family="${SF}" font-weight="${SW}" fill="#7a1a0c" text-anchor="middle" stroke="#fff6dc" stroke-width="2.6" paint-order="stroke" data-fit="${W - 2 * F.SX}">${E(V(fp[0]))}${fp.length > 1 ? `<tspan font-family="${TF}" font-weight="700" font-size="11"> · ${E(fp.slice(1).join(' · '))}</tspan>` : ''}</text>`;
 
     const tile = (id, n, tw, th, rot) => `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${tw}" height="${th}"${rot ? ` patternTransform="rotate(90)"` : ''}>${img(n, 0, 0, tw, th, 'none')}</pattern>`;
     return `<svg class="poster" xmlns="http://www.w3.org/2000/svg" width="${PW}" height="${PH}" viewBox="0 0 ${PW} ${PH}" font-family='${FONT}' role="img" aria-label="Tranh phả đồ họ ${E(meta.family)}">
@@ -301,5 +353,5 @@ ${T ? `<svg x="${B}" y="${B}" width="${W - 2 * B}" height="${H - 2 * B}" viewBox
 ${tree}
 </svg>`;
   }
-  window.Poster = { svg, DEF, RATIOS, FONTS, fontCss, ffiles };
+  window.Poster = { svg, DEF, RATIOS, FONTS, fontCss, ffiles, fit: fitText, fitWhenReady, toVNI };
 })();

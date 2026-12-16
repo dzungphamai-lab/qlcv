@@ -471,7 +471,8 @@ function drawTree() {
   $('dlPoster').hidden = L !== 't';
   if (!rs.length) tr.innerHTML = S.loaded ? '' : '<p class="mute" style="text-align:center">Đang tải gia phả…</p>';
   else if (L === 't' && !window.PosterArt) { tr.innerHTML = '<p class="mute" style="text-align:center">Đang tải tranh phả đồ…</p>'; loadArt(); }
-  else if (L === 't') tr.innerHTML = window.Poster ? Poster.svg({ roots: rs, kids, spouses, meta: { ...(S.meta || {}), family: fam(), branch: br() }, sel: S.sel, hits: S.hits, today: new Date().toLocaleDateString('vi-VN') , cfg: pcfg() }) : '';
+  else if (L === 't') tr.innerHTML = window.Poster ? Poster.svg({ roots: rs, kids, spouses, meta: { ...(S.meta || {}), family: fam(), branch: br() }, sel: S.sel, hits: S.hits, today: new Date().toLocaleDateString('vi-VN'), cfg: pcfg() }) : '';
+  if (L === 't' && window.Poster && window.PosterArt) Poster.fitWhenReady(tr, pcfg().font);
   else if (L === 'pk') tr.innerHTML = `<div class="pk">${rs.map(pkItem).join('')}</div>`;
   else if (L === 'g') {
     const set = new Set(); const walk = (p) => { set.add(p.id); kids(p.id).forEach(walk); }; rs.forEach(walk);
@@ -1152,7 +1153,7 @@ $('v-cay').addEventListener('click', (e) => {
 $('addRoot').addEventListener('click', () => personForm('root'));
 /* tranh phả đồ: tùy chỉnh nền, tỉ lệ, bình phong, câu đối; tải ảnh theo kích thước chọn */
 const PKEYS = ['font', 'bg', 'ratio', 'l1', 'fam', 'br', 'sub', 'cl', 'cr', 'foot', 'size', 'fmt'];
-function pcfg() { const { id, ...site } = cfg('poster'); return { bg: 'long', ratio: 'auto', l1: 'PHẢ ĐỒ DÒNG HỌ', size: 'a3', fmt: 'jpg', ...site, ...store.get('gp-poster', {}) }; }
+function pcfg() { const { id, ...site } = cfg('poster'); return { font: 'ongdo', bg: 'long', ratio: 'auto', l1: 'PHẢ ĐỒ DÒNG HỌ', size: 'a3', fmt: 'jpg', ...site, ...store.get('gp-poster', {}) }; }
 const PBG = [['long', 'Rồng mây', 'linear-gradient(135deg,#b3170f 0 18%,#f6e3a6 18% 82%,#b3170f 82%)'], ['kim', 'Hoàng kim', 'linear-gradient(180deg,#d8392a 0 14%,#fbe16a 14% 55%,#ee9a3a 55% 86%,#d8392a 86%)'], ['gam', 'Gấm vàng', 'linear-gradient(180deg,#b88a2a 0 12%,#fbeab4 12% 74%,#c9962f 74%)'], ['tron', 'Giấy trơn', 'linear-gradient(135deg,#fffaf0,#fff3dc)']];
 const PRATIO = [['auto', 'Tự động (vừa cây)'], ['a', 'Ngang khổ A (A4, A3…)'], ['3:2', 'Ngang 3:2'], ['16:9', 'Ngang 16:9 (màn hình, TV)'], ['4:3', 'Ngang 4:3'], ['1:1', 'Vuông 1:1'], ['ap', 'Dọc khổ A'], ['3:4', 'Dọc 3:4'], ['2:3', 'Dọc 2:3']];
 const PSIZE = [['hd', 'Xem trên màn hình · 2400 px', 2400], ['a4', 'In A4 · 300 dpi · 3508 px', 3508], ['a3', 'In A3 · 300 dpi · 4961 px', 4961], ['a2', 'In A2 · 300 dpi · 7016 px (máy tính)', 7016], ['a1', 'In A1 · 200 dpi · 6622 px (máy tính)', 6622]];
@@ -1163,7 +1164,8 @@ function posterSheet() {
   sheet(`<h3 style="margin:0 0 12px">Tùy chỉnh tranh phả đồ</h3><form id="pcf" class="pcf" onsubmit="return false">
   <fieldset><legend>Nền tranh</legend><div class="pbg">${PBG.map(([v, t, g]) => `<label><input type="radio" name="pc-bg" value="${v}"${c.bg === v ? ' checked' : ''}><i style="background:${g}"></i>${t}</label>`).join('')}</div></fieldset>
   ${sel('ratio', 'Tỉ lệ khung tranh', PRATIO)}
-  ${sel('font', 'Phông chữ thư pháp (tên họ, câu đối)', [['charm', 'Charm – nét bút lông'], ['pattaya', 'Pattaya – thư pháp đậm'], ['dancing', 'Dancing Script – mềm mại'], ['playball', 'Playball – cổ điển']])}
+  <label>Phông chữ thư pháp (tên họ, câu đối, chân tranh)<select id="pc-font">${Object.entries(Poster.FONTS).filter(([k]) => k !== 'display').map(([k, f]) => `<option value="${k}"${c.font === k ? ' selected' : ''}>${f[4]}</option>`).join('')}</select></label>
+  <p class="fprev" id="pc-fprev" style="font-family:'${(Poster.FONTS[c.font] || Poster.FONTS.ongdo)[0]}'">${esc((Poster.FONTS[c.font] || Poster.FONTS.ongdo)[3] === 'vni' ? Poster.toVNI(fam().toLocaleUpperCase('vi')) : fam().toLocaleUpperCase('vi'))}</p>
   <fieldset><legend>Bình phong (băng rôn chính)</legend>
   ${inp('l1', 'Dòng trên', 'PHẢ ĐỒ DÒNG HỌ')}${inp('fam', 'Dòng chính', fam())}${inp('br', 'Dòng dưới', br())}${inp('sub', 'Dòng phụ dưới bình phong', m.origin || 'vd: Quê gốc …')}</fieldset>
   <fieldset><legend>Câu đối hai bên</legend>${inp('cl', 'Vế trái', intro[0] || 'Cây có cội nước có nguồn')}${inp('cr', 'Vế phải', intro[1] || 'Con cháu nhớ ơn tổ tiên')}</fieldset>
@@ -1177,7 +1179,10 @@ function pread() {
   for (const k of PKEYS) { if (k === 'bg') { const r = document.querySelector('[name="pc-bg"]:checked'); if (r) o.bg = r.value; } else { const el = $('pc-' + k); if (el) o[k] = el.value.trim(); } }
   return o;
 }
-$('sheet').addEventListener('input', (e) => { if (!e.target.closest('#pcf')) return; store.set('gp-poster', pread()); S.centered = false; render(); });
+$('sheet').addEventListener('input', (e) => {
+  if (!e.target.closest('#pcf')) return; store.set('gp-poster', pread()); S.centered = false; render();
+  const f = Poster.FONTS[$('pc-font').value], pv = $('pc-fprev'); if (f && pv) { pv.style.fontFamily = `'${f[0]}'`; pv.textContent = f[3] === 'vni' ? Poster.toVNI(fam().toLocaleUpperCase('vi')) : fam().toLocaleUpperCase('vi'); }
+});
 $('sheet').addEventListener('click', (e) => {
   if (e.target.closest('[data-pdl]')) return dlPoster();
   if (e.target.closest('[data-prs]')) { store.set('gp-poster', {}); S.centered = false; render(); return posterSheet(); }
@@ -1199,7 +1204,8 @@ async function dlPoster() {
     const cl = sv.cloneNode(true); cl.querySelectorAll('.pb > rect[stroke-width="4"]').forEach((r) => r.remove());
     const cache = {};
     /* nhúng phông vào ảnh (ảnh SVG không dùng được phông của trang) */
-    const fk = Poster.FONTS[c.font] ? c.font : 'charm', fu = {};
+    Poster.fit(sv);
+    const fk = Poster.FONTS[c.font] && c.font !== 'display' ? c.font : 'ongdo', fu = {};
     for (const u of [...Poster.ffiles(fk), ...Poster.ffiles('display')]) fu[u] = await dataUrl(u);
     const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = Poster.fontCss([fk, 'display'], (u) => fu[u]); cl.prepend(st);
     for (const im of cl.querySelectorAll('image')) { const u = im.getAttribute('href'); if (u && !u.startsWith('data:')) im.setAttribute('href', await (cache[u] = cache[u] || dataUrl(u))); }
