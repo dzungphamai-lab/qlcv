@@ -124,11 +124,29 @@ async function srvLoad() {
     S.meta = j.meta || {}; S.mine = j.mine || {}; S.srvUsers = j.users || {};
     for (const [u, x] of Object.entries(S.srvUsers)) S.names[u] = x.name || u;
     srvWho(j.me); S.loaded = true; render();
-  } catch (e) { if (!S.loaded) { S.loaded = true; $('mode').textContent = 'Chưa tải được dữ liệu: ' + (e.message || 'lỗi mạng'); render(); } }
+  } catch (e) { if (!S.loaded) { S.loaded = true; $('mode').textContent = 'Chưa tải được dữ liệu: ' + (e.message || 'lỗi mạng') + '. Trang sẽ tự thử lại.'; render(); } }
 }
+/* có máy chủ dòng họ không: 'srv' có, 'static' là trang tĩnh (chạy thử), 'down' là lỗi mạng.
+   Lỗi mạng lúc mở app (4G chưa kịp kết nối) thì thử lại, và vẫn dùng máy chủ, không rơi sang chế độ lưu trên máy */
 async function srvProbe() {
-  if (!/^https?:$/.test(location.protocol)) return false;
-  try { const r = await fetch('/api/me', { credentials: 'same-origin' }); return r.ok && /json/.test(r.headers.get('content-type') || ''); } catch { return false; }
+  if (!/^https?:$/.test(location.protocol)) return 'static';
+  for (let i = 0; i < 3; i++) {
+    try { const r = await fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' }); return r.ok && /json/.test(r.headers.get('content-type') || '') ? 'srv' : 'static'; }
+    catch { await new Promise((ok) => setTimeout(ok, 700 * (i + 1))); }
+  }
+  return 'down';
+}
+/* bản mới của trang: tải lại khi người dùng không đang gõ hay mở bảng, nếu không thì chờ lúc rời trang */
+function swSetup() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('/sw.js').then((reg) => addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); })).catch(() => {});
+  let had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had) { had = true; return; }
+    const a = document.activeElement, busy = document.querySelector('dialog[open]') || (a && /TEXTAREA|INPUT/.test(a.tagName) && a.value);
+    if (!busy) location.reload();
+    else addEventListener('visibilitychange', () => { if (document.hidden) location.reload(); }, { once: true });
+  });
 }
 function srvApi() {
   const w = async (p, o) => { await srvFetch(p, o); await srvLoad(); };
@@ -1964,7 +1982,7 @@ addEventListener('hashchange', route);
 /* ================= boot ================= */
 route();
 (async () => {
-  let db = null;
+  let db = null, probe = '';
   try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch {}
   if (db) {
     S.mode = 'cloud';
@@ -1988,9 +2006,10 @@ route();
     const no = async () => { throw { code: 'invalid_argument' }; };
     api = { put: no, del: no, meta: no }; mineApi = { put: no, del: no };
     $('mode').textContent = 'Chưa đăng nhập: không đọc được dữ liệu dòng họ.';
-  } else if (await srvProbe()) {
+  } else if ((probe = await srvProbe()) !== 'static') {
     S.mode = 'srv'; api = srvApi(); mineApi = srvMine();
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    swSetup();
+    if (probe === 'down') toast('Mạng đang chập chờn: tạm hiện dữ liệu đã lưu, sẽ tự cập nhật khi có mạng');
     $('mode').textContent = 'Dữ liệu lưu chung trên máy chủ của dòng họ. Khách chỉ xem phả đồ và tin chung.';
     await srvLoad();
   } else {

@@ -1,7 +1,8 @@
 /* Bộ chạy ngầm của app gia phả: mở nhanh, xem được phả đồ khi mất mạng */
 const V = 'gp-v1';
 const SHELL = ['/', '/index.html', '/js/app.js', '/js/lunar.js', '/js/poster.js', '/img/tu-duong.webp', '/manifest.webmanifest', '/icons/icon-192.png', '/img/logo.webp'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+/* cài bản mới: lấy thẳng từ máy chủ, không lấy bản cũ trong bộ nhớ đệm của trình duyệt (tránh trang mới chạy mã cũ) */
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V && k !== 'gp-data').map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -24,7 +25,7 @@ self.addEventListener('fetch', (e) => {
   const key = r.mode === 'navigate' ? '/index.html' : r;
   e.respondWith(caches.open(V).then(async (c) => {
     const hit = await c.match(key);
-    const net = fetch(r).then((res) => { if (res.ok) c.put(key, res.clone()); return res; }).catch(() => hit);
+    const net = fetch(u.href, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => { if (res.ok) c.put(key, res.clone()); return res; }).catch(() => hit);
     return hit || net;
   }));
 });
