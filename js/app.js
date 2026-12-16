@@ -43,7 +43,7 @@ const SUBS = [['ca', 'Cá nhân'], ['tv', 'Thành viên'], ['vt', 'Vai trò, ph�
 /* ================= state ================= */
 const S = {
   d: Object.fromEntries(COLS.map((c) => [c, {}])), meta: {}, mine: {}, loaded: false,
-  view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: +store.get('gp-z', 1) || 1, fs: +store.get('gp-fs', 1) || 1, md: store.get('gp-md', ''), focus: null,
+  view: 'cay', sel: null, col: new Set(), q: '', hits: [], hi: -1, z: +store.get('gp-zv', 1) || 1, fs: +store.get('gp-fs', 1) || 1, md: store.get('gp-md', ''), focus: null,
   layout: store.get('gp-layout', ''), skin: store.get('gp-skin', ''), me: '', tkTab: 'in', sub: 'ca', mf: 'pend', preview: '',
   who: { uid: '', owner: false, canW: false, canA: false, out: false }, role: 'guest', perm: {},
   can: { w: true, a: true }, uid: null, names: {}, pk: 'all', cal: null, calSel: ymd(today0()),
@@ -471,8 +471,7 @@ function drawTree() {
   $('dlPoster').hidden = L !== 't';
   if (!rs.length) tr.innerHTML = S.loaded ? '' : '<p class="mute" style="text-align:center">Đang tải gia phả…</p>';
   else if (L === 't' && !window.PosterArt) { tr.innerHTML = '<p class="mute" style="text-align:center">Đang tải tranh phả đồ…</p>'; loadArt(); }
-  else if (L === 't') tr.innerHTML = window.Poster ? Poster.svg({ roots: rs, kids, spouses, meta: { ...(S.meta || {}), family: fam(), branch: br() }, sel: S.sel, hits: S.hits, today: new Date().toLocaleDateString('vi-VN'), cfg: pcfg() }) : '';
-  if (L === 't' && window.Poster && window.PosterArt) Poster.fitWhenReady(tr, pcfg().font);
+  else if (L === 't') { tr.innerHTML = window.Poster ? Poster.svg({ roots: rs, kids, spouses, meta: { ...(S.meta || {}), family: fam(), branch: br() }, sel: S.sel, hits: S.hits, today: new Date().toLocaleDateString('vi-VN'), cfg: pcfg() }) : ''; if (window.Poster) Poster.fitWhenReady(tr, pcfg().font); }
   else if (L === 'pk') tr.innerHTML = `<div class="pk">${rs.map(pkItem).join('')}</div>`;
   else if (L === 'g') {
     const set = new Set(); const walk = (p) => { set.add(p.id); kids(p.id).forEach(walk); }; rs.forEach(walk);
@@ -1142,7 +1141,7 @@ $('v-cay').addEventListener('click', (e) => {
   const n = e.target.closest('#tree [data-id]');
   if (n) { S.sel = n.dataset.id; render(); return; }
   const l = e.target.closest('[data-l]');
-  if (l) { S.layout = l.dataset.l; store.set('gp-layout', S.layout); S.centered = false; $('vp').scrollLeft = 0; $('vp').scrollTop = 0; render(); return; }
+  if (l) { S.layout = l.dataset.l; store.set('gp-layout', S.layout); S.z = +store.get(S.layout === 't' ? 'gp-zt' : 'gp-zv', 1) || 1; S.centered = false; $('vp').scrollLeft = 0; $('vp').scrollTop = 0; render(); return; }
   const z = e.target.closest('[data-z]');
   if (z) { const d = z.dataset.z; if (d === 'f') fitZoom(); else setZoom(+d ? S.z * (+d > 0 ? 1.2 : 1 / 1.2) : 1); return; }
   const go = e.target.closest('#pn [data-go]');
@@ -1235,7 +1234,7 @@ function setZoom(z, cx, cy) {
   z = Math.min(3, Math.max(0.1, Math.round(z * 100) / 100));
   if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
   const px = (vp.scrollLeft + cx) / z0, py = (vp.scrollTop + cy) / z0;
-  S.z = z; store.set('gp-z', z);
+  S.z = z; store.set(S.layout === 't' ? 'gp-zt' : 'gp-zv', z); /* tranh có mức thu phóng riêng, không ảnh hưởng cây dọc/ngang */
   $('tree').style.zoom = z * S.fs; $('zr').textContent = Math.round(z * 100) + '%';
   vp.scrollLeft = px * z * S.fs - cx; vp.scrollTop = py * z * S.fs - cy;
 }
