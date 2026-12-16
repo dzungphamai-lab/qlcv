@@ -669,13 +669,15 @@ function drawNews() {
   if (S.post) return drawPost();
   const open = Object.values(S.d.acts).filter((a) => a.status !== 'closed').sort((a, b) => String(b.start).localeCompare(String(a.start)));
   $('openActs').innerHTML = open.length && S.perm.seeFund ? `<div class="h2"><h2>Đang vận động đóng góp</h2><a class="b s" href="#quy">Xem quỹ họ</a></div><div class="grid">${open.slice(0, 3).map(actCard).join('')}</div>` : '';
-  /* loại tin là nhãn trên từng tin; bấm nhãn để chỉ xem loại đó, thanh lọc chỉ hiện khi đang lọc */
-  const kinds = [...(S.perm.seeArt ? [['bai', 'Bài viết']] : []), ...(S.perm.seeNews ? POSTK2 : [])];
+  /* phân loại chính: Tất cả, Bài viết, Thông báo; loại chi tiết (Hiếu hỷ, Xin ý kiến…) là nhãn trên từng tin, bấm nhãn để lọc */
+  const both = S.perm.seeArt && S.perm.seeNews, kinds = [...(S.perm.seeArt ? [['bai', 'Bài viết']] : []), ...(S.perm.seeNews ? [['tin', 'Thông báo'], ...POSTK2] : [])];
   if (!kinds.some(([k]) => k === S.pk)) S.pk = 'all';
-  $('pk').hidden = S.pk === 'all';
-  $('pk').innerHTML = S.pk === 'all' ? '' : `<span>Đang xem: <b>${esc(lbl(kinds, S.pk))}</b></span><button class="b s" type="button" data-pk="all">Xem tất cả</button>`;
+  const main = S.pk === 'all' || S.pk === 'bai' ? S.pk : 'tin', sub = !['all', 'bai', 'tin'].includes(S.pk);
+  $('pk').hidden = !both && !sub;
+  $('pk').innerHTML = (both ? `<div class="chips">${[['all', 'Tất cả'], ['bai', 'Bài viết'], ['tin', 'Thông báo']].map(([k, l]) => `<button type="button" data-pk="${k}" class="${main === k ? 'on' : ''}" aria-pressed="${main === k}">${l}</button>`).join('')}</div>` : '') +
+    (sub ? `<div class="fsub"><span>Chỉ xem: <b>${esc(lbl(kinds, S.pk))}</b></span><button class="b s" type="button" data-pk="${both ? 'tin' : 'all'}">Bỏ lọc</button></div>` : '');
   const feed = [
-    ...(S.perm.seeNews && S.pk !== 'bai' ? Object.values(S.d.posts).filter((p) => S.pk === 'all' || p.kind === S.pk).map((p) => ({ p, pin: p.pinned, at: p.at })) : []),
+    ...(S.perm.seeNews && S.pk !== 'bai' ? Object.values(S.d.posts).filter((p) => S.pk === 'all' || S.pk === 'tin' || p.kind === S.pk).map((p) => ({ p, pin: p.pinned, at: p.at })) : []),
     ...(S.perm.seeArt && (S.pk === 'all' || S.pk === 'bai') ? arts().map((a) => ({ a, pin: a.pin, at: a.pubAt || a.at })) : [])
   ].sort((x, y) => (y.pin ? 1 : 0) - (x.pin ? 1 : 0) || String(y.at).localeCompare(String(x.at)));
   names(feed.filter((x) => x.p).map((x) => x.p.by));
